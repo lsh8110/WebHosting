@@ -1,6 +1,7 @@
 import os
 
 import requests
+from django.conf import settings
 from django.utils import timezone
 
 from .models import HostingRequest
@@ -47,7 +48,10 @@ def send_hosting_request(hosting):
     except requests.RequestException:
         return False
 
-    # 내부 서버로부터 응답 수신 시 pending -> sumitted, time update
+    # EC2에서는 내부 API만 고객 DB의 진행 상태를 갱신한다.
+    if settings.EC2_DEPLOYMENT:
+        return True
+
     now = timezone.now()
     HostingRequest.objects.filter(
         id=hosting.id,

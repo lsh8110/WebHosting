@@ -80,6 +80,7 @@ DATABASES = {
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
+EC2_DEPLOYMENT = os.environ.get("EC2_DEPLOYMENT") == "1"
 
 ALLOWED_HOSTS = os.environ[
     "DJANGO_ALLOWED_HOSTS"

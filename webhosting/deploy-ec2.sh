@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 2 ] || [ ! -r "$1" ] || [ -z "$2" ]; then
+    echo "Usage: sh deploy-ec2.sh /absolute/path/to/.env compose-project-name" >&2
+    exit 1
+fi
+case "$1" in
+    /*) env_file=$1 ;;
+    *) echo "Use the absolute path to the existing .env file." >&2; exit 1 ;;
+esac
+project=$2
+cd "$(dirname "$0")"
+if [ "$(git branch --show-current)" != main ] || [ -n "$(git status --porcelain)" ]; then
+    echo "Deployment requires a clean checkout of main." >&2
+    exit 1
+fi
+
+compose() {
+    docker compose --env-file "$env_file" -p "$project" -f compose.ec2.yml "$@"
+}
+
+git pull --ff-only origin main
+compose config --quiet
+compose build web
+compose run --rm --no-deps web python manage.py check
+compose run --rm --no-deps web python manage.py migrate --check
+compose up -d --no-build web nginx
+compose restart nginx
+compose ps
+git log -1 --format='Deployed %h %s'
