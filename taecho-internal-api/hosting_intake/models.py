@@ -13,10 +13,11 @@ class HostingRequest(models.Model):
     web_server = models.CharField(max_length=10, choices=[("nginx", "Nginx"), ("apache", "Apache")])
     template_id = models.CharField(max_length=20, blank=True, choices=[
         ("basic", "기본형"), ("business", "기업형"),
-        ("portfolio", "포트폴리오형"), ("blog", "블로그형"),
+        ("portfolio", "포트폴리오형"),
     ])
     primary_color = models.CharField(max_length=7, blank=True)
     secondary_color = models.CharField(max_length=7, blank=True)
+    background_color = models.CharField(max_length=7, blank=True)
     status = models.CharField(max_length=20, default="pending_approval")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

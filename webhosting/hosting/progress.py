@@ -50,8 +50,10 @@ DESIGN_CONTENT = {
     "basic": ("WELCOME", "환영합니다", "나만의 이야기를 담은 웹사이트입니다.", "자세히 보기 →", ("소개", "서비스", "연락처")),
     "business": ("BUSINESS", "믿을 수 있는 비즈니스 파트너", "회사와 서비스를 소개하고 새로운 고객을 만나세요.", "서비스 알아보기 →", ("회사 소개", "서비스 안내", "고객 문의")),
     "portfolio": ("SELECTED WORKS", "나의 작업을 소개합니다", "나만의 작품과 프로젝트를 한곳에서 만나보세요.", "작품 둘러보기 →", ("프로젝트 01", "프로젝트 02", "프로젝트 03")),
-    "blog": ("JOURNAL", "일상과 새로운 이야기", "생각을 기록하고 관심 있는 이야기를 공유하세요.", "최근 글 보기 →", ("첫 번째 이야기", "두 번째 이야기", "세 번째 이야기")),
 }
+
+# 이전 신청 상세에서만 블로그형을 표시한다.
+LEGACY_BLOG = ("JOURNAL", "일상과 새로운 이야기", "생각을 기록하고 관심 있는 이야기를 공유하세요.", "최근 글 보기 →", ("첫 번째 이야기", "두 번째 이야기", "세 번째 이야기"))
 
 # Django 기준 시간대로 변환 후 'YYYY.mm.dd HH:MM' 형식 반환
 def format_time(value):
@@ -137,15 +139,22 @@ def contrast_color(value):
 def design_preview(hosting):
     if hosting.site_type == "grav":
         return None
-    template = hosting.template_id if hosting.template_id in DESIGN_CONTENT else "basic"
-    category, title, description, action, cards = DESIGN_CONTENT[template]
+    template = hosting.template_id
+    if template == "blog":
+        category, title, description, action, cards = LEGACY_BLOG
+    else:
+        template = template if template in DESIGN_CONTENT else "basic"
+        category, title, description, action, cards = DESIGN_CONTENT[template]
     content = hosting.content or {}
     sections = content.get("sections", [{"title": card, "body": ""} for card in cards])
     primary = valid_color(hosting.primary_color, "#2563EB")
     secondary = valid_color(hosting.secondary_color, "#F1F5F9")
+    background = valid_color(hosting.background_color, "#FFFFFF")
     return {
         "template": template, "category": category, "title": content.get("headline", title),
         "description": content.get("description", description), "action": action, "sections": sections,
         "primary": primary, "secondary": secondary,
+        "background": background, "on_background": contrast_color(background),
+        "phone": content.get("phone", ""),
         "on_primary": contrast_color(primary), "on_secondary": contrast_color(secondary),
     }

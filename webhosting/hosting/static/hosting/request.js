@@ -20,12 +20,12 @@
     for (const field of settings.querySelectorAll("input, textarea, select")) {
       field.disabled = grav;
     }
-    for (const field of ["headline", "description", "primary_color", "secondary_color"]) {
+    for (const field of ["headline", "description", "primary_color", "secondary_color", "background_color"]) {
       form.elements[field].required = !grav;
     }
   }
 
-  const defaults = { primary: "#2563EB", secondary: "#F1F5F9" };
+  const defaults = { primary: "#2563EB", secondary: "#F1F5F9", background: "#FFFFFF" };
   const validColor = /^#[0-9a-fA-F]{6}$/;
   const name = form.elements.service_name;
   const subdomain = form.elements.subdomain;
@@ -81,9 +81,11 @@
   function setTemplate() {
     const selected = form.querySelector('input[name="template_id"]:checked');
     const key = selected && Object.prototype.hasOwnProperty.call(templates, selected.value) ? selected.value : "basic";
-    const [category, title, description] = templates[key];
+    const [, title, description] = templates[key];
     preview.dataset.template = key;
-    byId("preview-category").textContent = category;
+    const phone = form.elements.phone.value.trim();
+    byId("preview-phone").textContent = phone;
+    byId("preview-contact").hidden = !phone;
     byId("preview-title").textContent = form.elements.headline.value.trim() || title;
     byId("preview-description").textContent = form.elements.description.value.trim() || description;
     for (let number = 1; number <= 3; number++) {
@@ -115,7 +117,7 @@
   for (const radio of form.elements.site_type) {
     radio.addEventListener("change", updateSiteType);
   }
-  for (const field of settings.querySelectorAll("input[type=text], textarea")) {
+  for (const field of settings.querySelectorAll("input[type=text], input[type=tel], textarea")) {
     if (!field.name.endsWith("_color")) field.addEventListener("input", setTemplate);
   }
   updateSiteType();

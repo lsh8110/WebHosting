@@ -10,7 +10,6 @@ class HostingRequestForm(forms.ModelForm):
         "basic": "간결한 소개와 핵심 정보",
         "business": "기업 소개와 서비스 안내",
         "portfolio": "프로젝트와 작품 갤러리",
-        "blog": "게시글과 콘텐츠 목록",
     }
 
     headline = forms.CharField(
@@ -22,10 +21,18 @@ class HostingRequestForm(forms.ModelForm):
         widget=forms.Textarea(attrs={"rows": 3, "placeholder": "방문자에게 보여줄 소개글을 작성하세요."}),
     )
 
+    phone = forms.RegexField(
+        label="연락처", required=False, max_length=30,
+        regex=r"\A\+?[0-9() .-]*[0-9][0-9() .-]*\Z",
+        error_messages={"invalid": "숫자와 전화번호 구분 기호를 사용해 주세요."},
+        widget=forms.TextInput(attrs={"type": "tel", "placeholder": "예: 02-123-4567"}),
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.initial.setdefault("web_server", "nginx")
         self.initial.setdefault("template_id", "basic")
+        self.initial.setdefault("background_color", "#FFFFFF")
         self.fields["site_type"].choices = HostingRequest.SITE_TYPES
         self.fields["web_server"].choices = [
             ("", "웹 서버를 선택하세요"),
@@ -79,7 +86,7 @@ class HostingRequestForm(forms.ModelForm):
             self.instance.content = {}
             return data
 
-        for field in ("template_id", "primary_color", "secondary_color", "headline", "description"):
+        for field in ("template_id", "primary_color", "secondary_color", "background_color", "headline", "description"):
             if not data.get(field) and field not in self.errors:
                 self.add_error(field, "필수 입력 항목입니다.")
 
@@ -95,6 +102,7 @@ class HostingRequestForm(forms.ModelForm):
         self.instance.content = {
             "headline": data.get("headline", ""),
             "description": data.get("description", ""),
+            "phone": data.get("phone", ""),
             "sections": sections,
         }
         return data
@@ -103,7 +111,7 @@ class HostingRequestForm(forms.ModelForm):
         model = HostingRequest
         fields = [
             "site_type", "service_name", "subdomain", "web_server",
-            "template_id", "primary_color", "secondary_color",
+            "template_id", "primary_color", "secondary_color", "background_color",
         ]
         widgets = {
             "site_type": forms.RadioSelect(),
@@ -119,10 +127,13 @@ class HostingRequestForm(forms.ModelForm):
             "secondary_color": forms.TextInput(attrs={
                 "placeholder": "#F1F5F9", "pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false",
             }),
+            "background_color": forms.TextInput(attrs={
+                "placeholder": "#FFFFFF", "pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false",
+            }),
         }
         labels = {
             "site_type": "사이트 유형", "service_name": "프로젝트 이름",
             "subdomain": "희망 서브도메인", "web_server": "웹 서버",
             "template_id": "디자인 종류", "primary_color": "메인 색상",
-            "secondary_color": "보조 색상",
+            "secondary_color": "보조 색상", "background_color": "배경 색상",
         }

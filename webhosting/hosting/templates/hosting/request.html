@@ -7,7 +7,7 @@
 {% endblock %}
 {% block content %}
 <section class="shell page-section">
-  <div class="page-heading"><span class="eyebrow">02 / HOSTING REQUEST</span><h1>웹 호스팅 요청</h1><p>사이트를 만드는 방식을 선택하고 프로젝트 정보를 입력하세요.</p></div>
+  <div class="page-heading"><h1>웹 호스팅 요청</h1><p>사이트를 만드는 방식을 선택하고 프로젝트 정보를 입력하세요.</p></div>
   <form class="request-layout site-editor" method="post" id="hosting-request-form">
     <div class="surface project-form">
       {% csrf_token %}
@@ -51,7 +51,7 @@
         <fieldset class="field full design-field">
           <legend>디자인 종류 *</legend>
           <p class="field-description">디자인과 색상을 선택하면 미리보기에 바로 반영됩니다.</p>
-          <div class="design-grid">
+          <div class="design-grid template-grid">
             {% for option, description in form.design_choices %}
               <label class="design-option">
                 {{ option.tag }}
@@ -69,21 +69,32 @@
           </div>
           {{ form.template_id.errors }}
         </fieldset>
-        <div class="field">
-          <label for="{{ form.primary_color.id_for_label }}">메인 색상 *</label>
-          <div class="color-input">
-            <input type="color" value="#2563eb" data-color-picker="primary" aria-label="메인 색상 선택">
-            {{ form.primary_color }}
+        <div class="field full color-grid">
+          <div class="field">
+            <label for="{{ form.primary_color.id_for_label }}">메인 색상 *</label>
+            <div class="color-input">
+              <input type="color" value="#2563eb" data-color-picker="primary" aria-label="메인 색상 선택">
+              {{ form.primary_color }}
+            </div>
+            {{ form.primary_color.errors }}
           </div>
-          {{ form.primary_color.errors }}
-        </div>
-        <div class="field">
-          <label for="{{ form.secondary_color.id_for_label }}">보조 색상 *</label>
-          <div class="color-input">
-            <input type="color" value="#f1f5f9" data-color-picker="secondary" aria-label="보조 색상 선택">
-            {{ form.secondary_color }}
+          <div class="field">
+            <label for="{{ form.secondary_color.id_for_label }}">보조 색상 *</label>
+            <div class="color-input">
+              <input type="color" value="#f1f5f9" data-color-picker="secondary" aria-label="보조 색상 선택">
+              {{ form.secondary_color }}
+            </div>
+            {{ form.secondary_color.errors }}
           </div>
-          {{ form.secondary_color.errors }}
+
+          <div class="field">
+            <label for="{{ form.background_color.id_for_label }}">배경 색상 *</label>
+            <div class="color-input">
+              <input type="color" value="#ffffff" data-color-picker="background" aria-label="배경 색상 선택">
+              {{ form.background_color }}
+            </div>
+            {{ form.background_color.errors }}
+          </div>
         </div>
 
         <div class="field full">
@@ -93,6 +104,11 @@
         <div class="field full">
           <label for="{{ form.description.id_for_label }}">소개글 *</label>
           {{ form.description }}{{ form.description.errors }}
+        </div>
+        <div class="field full">
+          <label for="{{ form.phone.id_for_label }}">연락처</label>
+          {{ form.phone }}{{ form.phone.errors }}
+          <small>웹사이트에 공개할 전화번호를 입력하세요. 비워 두면 표시되지 않습니다.</small>
         </div>
         <div class="field full">
           <h3>추가 섹션</h3>
@@ -129,7 +145,6 @@
 
               </div>
               <div class="live-site-hero">
-                <span id="preview-category">WELCOME</span>
                 <h4 id="preview-title">환영합니다</h4>
                 <p id="preview-description">나만의 이야기를 담은 웹사이트입니다.</p>
 
@@ -143,6 +158,7 @@
                 </div>
                 {% endfor %}
               </div>
+              <div class="live-site-contact" id="preview-contact" hidden>연락처 <span id="preview-phone"></span></div>
             </div>
           </div>
           <small>레이아웃 예시입니다. 실제 배포 화면과 차이가 있을 수 있습니다.</small>

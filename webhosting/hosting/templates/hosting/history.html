@@ -7,7 +7,7 @@
 {% endblock %}
 {% block content %}
 <section class="shell page-section" id="hosting-history-page" data-api="{% url 'hosting:history_data' %}" data-filter="{{ selected_filter }}">
-  <div class="heading-row"><div class="page-heading"><span class="eyebrow">03 / DEPLOYMENT STATUS</span><h1>호스팅 진행 상황</h1><p>내 호스팅 요청의 배포 상태를 확인하세요.</p></div><a class="button" href="{% url 'hosting:request' %}">+ 새 호스팅 요청</a></div>
+  <div class="heading-row"><div class="page-heading"><h1>호스팅 진행 상황</h1><p>내 호스팅 요청의 배포 상태를 확인하세요.</p></div><a class="button" href="{% url 'hosting:request' %}">+ 새 호스팅 요청</a></div>
   <div class="history-toolbar">
     <nav class="status-filters" aria-label="요청 상태 필터">
       {% for key, label in filters %}<a href="?status={{ key }}" data-filter="{{ key }}" {% if selected_filter == key %}class="active" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}

@@ -25,7 +25,6 @@ class HostingRequest(models.Model):
         ("basic", "기본형"),
         ("business", "기업형"),
         ("portfolio", "포트폴리오형"),
-        ("blog", "블로그형"),
     ]
 
     STATUSES = [
@@ -73,6 +72,12 @@ class HostingRequest(models.Model):
     )
 
     primary_color = models.CharField(
+        max_length=7,
+        blank=True,
+        validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$")],
+    )
+
+    background_color = models.CharField(
         max_length=7,
         blank=True,
         validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$")],

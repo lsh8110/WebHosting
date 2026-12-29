@@ -26,6 +26,7 @@ def send_hosting_request(hosting):
         "template_id": hosting.template_id,
         "primary_color": hosting.primary_color,
         "secondary_color": hosting.secondary_color,
+        "background_color": hosting.background_color,
     }
 
     try:
