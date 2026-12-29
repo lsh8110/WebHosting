@@ -11,34 +11,41 @@ class PlainText(serializers.CharField):
         return super().to_internal_value(data)
 
 
-class SectionSerializer(serializers.Serializer):
-    title = PlainText(max_length=80)
-    body = PlainText(max_length=1000, allow_blank=True)
+class StrictSerializer(serializers.Serializer):
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and set(data) - self.fields.keys():
+            raise serializers.ValidationError({"non_field_errors": ["지원하지 않는 항목이 있습니다."]})
+        return super().to_internal_value(data)
 
 
-class ContentSerializer(serializers.Serializer):
+class ContentSerializer(StrictSerializer):
     headline = PlainText(max_length=100)
     description = PlainText(max_length=600)
+    body = PlainText(max_length=5000)
     phone = PlainText(
         validators=[RegexValidator(r"\A\+?[0-9() .-]*[0-9][0-9() .-]*\Z")],
-        max_length=30, required=False, allow_blank=True,
+        max_length=30, required=False, allow_blank=True, default="",
     )
-    sections = SectionSerializer(many=True, max_length=3)
 
 
-class HostingRequestSerializer(serializers.Serializer):
+class AIOptionsSerializer(StrictSerializer):
+    purpose = PlainText(max_length=200)
+    style = PlainText(max_length=100, required=False, allow_blank=True, default="")
+    instructions = PlainText(max_length=1000, required=False, allow_blank=True, default="")
+
+
+class HostingRequestSerializer(StrictSerializer):
     request_id = serializers.UUIDField()
-    service_name = serializers.CharField(max_length=100)
+    service_name = PlainText(max_length=100)
     subdomain = serializers.RegexField(
         regex=r"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z",
-        max_length=63,
-        trim_whitespace=False,
+        max_length=63, trim_whitespace=False,
     )
-    site_type = serializers.ChoiceField(choices=HostingRequest.SITE_TYPES, default="template")
-    web_server = serializers.ChoiceField(choices=HostingRequest._meta.get_field("web_server").choices)
-    template_id = serializers.ChoiceField(
-        choices=HostingRequest._meta.get_field("template_id").choices, allow_blank=True, default=""
+    site_type = serializers.ChoiceField(
+        choices=[choice for choice in HostingRequest.SITE_TYPES if choice[0] != "template"]
     )
+    web_server = serializers.ChoiceField(choices=["nginx"])
+    template_id = PlainText(allow_blank=True, default="", max_length=20)
     primary_color = serializers.RegexField(
         regex=r"\A#[0-9a-fA-F]{6}\Z", trim_whitespace=False, allow_blank=True, default=""
     )
@@ -48,29 +55,28 @@ class HostingRequestSerializer(serializers.Serializer):
     background_color = serializers.RegexField(
         regex=r"\A#[0-9a-fA-F]{6}\Z", trim_whitespace=False, allow_blank=True, default=""
     )
-    content = serializers.DictField(default=dict)
+    content = serializers.DictField()
+    ai_options = serializers.DictField(default=dict)
+    image_id = serializers.UUIDField(allow_null=True, default=None)
 
     def validate(self, data):
-        options = ("template_id", "primary_color", "secondary_color")
+        colors = ("primary_color", "secondary_color", "background_color")
         if data["site_type"] == "grav":
             if (
-                data["web_server"] != "nginx"
-                or any(data[key] for key in options)
-                or data["background_color"]
-                or data["content"]
+                data["template_id"] or data["content"] or data["ai_options"]
+                or data["image_id"] or any(data[key] for key in colors)
             ):
-                raise serializers.ValidationError("Grav에는 Nginx만 사용하며 템플릿 입력값은 받지 않습니다.")
+                raise serializers.ValidationError("Grav에는 AI 제작 설정을 사용할 수 없습니다.")
             return data
 
-        # 이전 포털은 배경 색상을 보내지 않는다. 새 요청의 빈 값은 거부한다.
-        if "background_color" in self.initial_data:
-            options += ("background_color",)
-        if not all(data[key] for key in options):
-            raise serializers.ValidationError("지정 템플릿과 색상을 확인해 주세요.")
-        # 이전 포털에서 보내는 7개 필드 요청은 그대로 수용한다.
-        if "site_type" not in self.initial_data and "content" not in self.initial_data:
-            return data
+        if "template_id" in self.initial_data:
+            raise serializers.ValidationError("AI 제작에는 지정 템플릿을 사용할 수 없습니다.")
+        if not all(data[key] for key in colors):
+            raise serializers.ValidationError("메인, 보조, 배경 색상을 모두 입력해 주세요.")
         content = ContentSerializer(data=data["content"])
         content.is_valid(raise_exception=True)
         data["content"] = content.validated_data
+        options = AIOptionsSerializer(data=data["ai_options"])
+        options.is_valid(raise_exception=True)
+        data["ai_options"] = options.validated_data
         return data

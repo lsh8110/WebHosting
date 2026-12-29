@@ -16,11 +16,10 @@ class HostingRequestAdmin(admin.ModelAdmin):
         "created_at",
     )
 
-    # 상태, 웹 서버 템플릿별 필터링
+    # 상태 및 사이트 유형별 필터링
     list_filter = (
         "status",
-        "web_server",
-        "template_id",
+        "site_type",
     )
 
     # 서비스명 및 서브도메인 검색
@@ -32,6 +31,11 @@ class HostingRequestAdmin(admin.ModelAdmin):
     # 수정 불가 항목
     readonly_fields = (
         "id",
+        "site_type",
+        "web_server",
+        "template_id",
+        "content",
+        "ai_options",
         "status",
         "domain",
         "created_at",

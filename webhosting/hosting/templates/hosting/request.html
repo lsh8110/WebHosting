@@ -8,7 +8,7 @@
 {% block content %}
 <section class="shell page-section">
   <div class="page-heading"><h1>웹 호스팅 요청</h1><p>사이트를 만드는 방식을 선택하고 프로젝트 정보를 입력하세요.</p></div>
-  <form class="request-layout site-editor" method="post" id="hosting-request-form">
+  <form class="request-layout site-editor" method="post" enctype="multipart/form-data" id="hosting-request-form">
     <div class="surface project-form">
       {% csrf_token %}
       {{ form.non_field_errors }}
@@ -22,7 +22,7 @@
               {{ option.tag }}
               <span class="design-card">
                 <span class="design-card-title">{{ option.choice_label }}<span class="design-check" aria-hidden="true">✓</span></span>
-                <small>{% if option.data.value == "grav" %}배포 후 관리자 화면에서 글과 테마를 편집합니다.{% else %}디자인을 고르고 페이지 내용을 직접 입력합니다.{% endif %}</small>
+                <small>{% if option.data.value == "grav" %}배포 후 관리자 화면에서 글과 테마를 편집합니다.{% else %}사이트 목적과 내용을 입력하면 AI 제작 요청을 보냅니다.{% endif %}</small>
               </span>
             </label>
             {% endfor %}
@@ -42,99 +42,84 @@
           {{ form.subdomain.errors }}
           <small>영문 소문자, 숫자, 하이픈으로 입력하세요. {% if form.domain_is_example %}표시된 도메인은 예시이며 실제 주소는 배포 완료 후 확인할 수 있습니다.{% endif %}</small>
         </div>
-        <fieldset class="field full template-settings" id="template-settings">
-        <div class="field full">
-          <label for="{{ form.web_server.id_for_label }}">웹 서버 *</label>
-          {{ form.web_server }}{{ form.web_server.errors }}
-          <small id="web-server-help">Nginx — 정적 웹사이트 호스팅에 적합한 기본 선택</small>
-        </div>
-        <fieldset class="field full design-field">
-          <legend>디자인 종류 *</legend>
-          <p class="field-description">디자인과 색상을 선택하면 미리보기에 바로 반영됩니다.</p>
-          <div class="design-grid template-grid">
-            {% for option, description in form.design_choices %}
-              <label class="design-option">
-                {{ option.tag }}
-                <span class="design-card">
-                  <span class="design-thumb thumb-{{ option.data.value }}" aria-hidden="true">
-                    <span class="thumb-head"><i></i><i></i><i></i></span>
-                    <span class="thumb-banner"><i></i><i></i><i></i></span>
-                    <span class="thumb-content"><i></i><i></i><i></i></span>
-                  </span>
-                  <span class="design-card-title">{{ option.choice_label }}<span class="design-check" aria-hidden="true">✓</span></span>
-                  <small>{{ description }}</small>
-                </span>
-              </label>
-            {% endfor %}
+        <fieldset class="field full ai-settings" id="ai-settings">
+          <div class="field full">
+            <label for="{{ form.purpose.id_for_label }}">사이트 목적 *</label>
+            {{ form.purpose }}{{ form.purpose.errors }}
           </div>
-          {{ form.template_id.errors }}
-        </fieldset>
-        <div class="field full color-grid">
-          <div class="field">
-            <label for="{{ form.primary_color.id_for_label }}">메인 색상 *</label>
-            <div class="color-input">
-              <input type="color" value="#2563eb" data-color-picker="primary" aria-label="메인 색상 선택">
-              {{ form.primary_color }}
-            </div>
-            {{ form.primary_color.errors }}
+          <div class="field full">
+            <label for="{{ form.headline.id_for_label }}">메인 제목 *</label>
+            {{ form.headline }}{{ form.headline.errors }}
           </div>
-          <div class="field">
-            <label for="{{ form.secondary_color.id_for_label }}">보조 색상 *</label>
-            <div class="color-input">
-              <input type="color" value="#f1f5f9" data-color-picker="secondary" aria-label="보조 색상 선택">
-              {{ form.secondary_color }}
-            </div>
-            {{ form.secondary_color.errors }}
+          <div class="field full">
+            <label for="{{ form.description.id_for_label }}">소개글 *</label>
+            {{ form.description }}{{ form.description.errors }}
           </div>
-
-          <div class="field">
-            <label for="{{ form.background_color.id_for_label }}">배경 색상 *</label>
-            <div class="color-input">
-              <input type="color" value="#ffffff" data-color-picker="background" aria-label="배경 색상 선택">
-              {{ form.background_color }}
-            </div>
-            {{ form.background_color.errors }}
+          <div class="field full">
+            <label for="{{ form.body.id_for_label }}">내용 *</label>
+            {{ form.body }}{{ form.body.errors }}
           </div>
-        </div>
-
-        <div class="field full">
-          <label for="{{ form.headline.id_for_label }}">메인 제목 *</label>
-          {{ form.headline }}{{ form.headline.errors }}
-        </div>
-        <div class="field full">
-          <label for="{{ form.description.id_for_label }}">소개글 *</label>
-          {{ form.description }}{{ form.description.errors }}
-        </div>
-        <div class="field full">
-          <label for="{{ form.phone.id_for_label }}">연락처</label>
-          {{ form.phone }}{{ form.phone.errors }}
-          <small>웹사이트에 공개할 전화번호를 입력하세요. 비워 두면 표시되지 않습니다.</small>
-        </div>
-        <div class="field full">
-          <h3>추가 섹션</h3>
-          <small>최대 3개까지 작성할 수 있습니다. 제목이 비어 있는 섹션은 표시하지 않습니다.</small>
-          {% for title, body in form.section_fields %}
-          <details class="section-editor" {% if forloop.first or title.value or body.value or title.errors or body.errors %}open{% endif %}>
-            <summary>섹션 {{ forloop.counter }}{% if title.value %} · {{ title.value }}{% endif %}</summary>
+          <div class="field full">
+            <label for="{{ form.phone.id_for_label }}">연락처</label>
+            {{ form.phone }}{{ form.phone.errors }}
+            <small>웹사이트에 공개할 전화번호를 입력하세요. 비워 두면 표시되지 않습니다.</small>
+          </div>
+          <div class="field full">
+            <label for="{{ form.style.id_for_label }}">디자인 스타일</label>
+            {{ form.style }}{{ form.style.errors }}
+            <datalist id="style-presets">
+              <option value="미니멀"></option>
+              <option value="모던"></option>
+              <option value="따뜻한 분위기"></option>
+            </datalist>
+          </div>
+          <div class="field full color-grid">
             <div class="field">
-              <label for="{{ title.id_for_label }}">{{ title.label }}</label>
-              {{ title }}{{ title.errors }}
-              <label for="{{ body.id_for_label }}">{{ body.label }}</label>
-              {{ body }}{{ body.errors }}
+              <label for="{{ form.primary_color.id_for_label }}">메인 색상 *</label>
+              <div class="color-input">
+                <input type="color" value="#2563eb" data-color-picker="primary" aria-label="메인 색상 선택">
+                {{ form.primary_color }}
+              </div>
+              {{ form.primary_color.errors }}
             </div>
-          </details>
-          {% endfor %}
-        </div>
+            <div class="field">
+              <label for="{{ form.secondary_color.id_for_label }}">보조 색상 *</label>
+              <div class="color-input">
+                <input type="color" value="#f1f5f9" data-color-picker="secondary" aria-label="보조 색상 선택">
+                {{ form.secondary_color }}
+              </div>
+              {{ form.secondary_color.errors }}
+            </div>
+
+            <div class="field">
+              <label for="{{ form.background_color.id_for_label }}">배경 색상 *</label>
+              <div class="color-input">
+                <input type="color" value="#ffffff" data-color-picker="background" aria-label="배경 색상 선택">
+                {{ form.background_color }}
+              </div>
+              {{ form.background_color.errors }}
+            </div>
+          </div>
+
+          <div class="field full">
+            <label for="{{ form.image_file.id_for_label }}">이미지 파일</label>
+            {{ form.image_file }}{{ form.image_file.errors }}
+            <small>JPG, PNG, WebP 정지 이미지 한 장을 첨부할 수 있습니다. 최대 4MB, 1,200만 픽셀까지 지원합니다.</small>
+          </div>
+          <div class="field full">
+            <label for="{{ form.instructions.id_for_label }}">추가 요청</label>
+            {{ form.instructions }}{{ form.instructions.errors }}
+          </div>
         </fieldset>
         <noscript><p class="field full">Grav를 선택하면 디자인과 본문 입력은 무시됩니다. 실시간 미리보기는 JavaScript를 켜면 사용할 수 있습니다.</p></noscript>
       </div>
     </div>
     <aside class="request-side" id="site-preview">
-      <section class="preview-section" id="template-preview" aria-labelledby="live-preview-heading">
+      <section class="preview-section" id="ai-preview" aria-labelledby="live-preview-heading">
           <div class="live-preview-heading">
-            <div><h3 id="live-preview-heading">실시간 미리보기</h3><p>입력한 내용과 색상이 바로 반영됩니다.</p></div>
+            <div><h3 id="live-preview-heading">입력 미리보기</h3><p>작성한 글과 색상, 첨부 이미지를 확인하세요.</p></div>
           </div>
-          <div class="live-preview" id="live-preview" data-template="basic" data-domain="{{ form.domain_suffix }}">
+          <div class="live-preview" id="live-preview" data-template="ai" data-domain="{{ form.domain_suffix }}">
             <div class="preview-browser">
               <div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div>
               <span id="preview-address">myportfolio.{{ form.domain_suffix }}</span>
@@ -142,26 +127,17 @@
             <div class="live-site">
               <div class="live-site-nav">
                 <strong id="preview-site-name">나의 웹사이트</strong>
-
               </div>
               <div class="live-site-hero">
                 <h4 id="preview-title">환영합니다</h4>
                 <p id="preview-description">나만의 이야기를 담은 웹사이트입니다.</p>
-
               </div>
-              <div class="live-site-body" id="preview-body">
-                {% for title, body in form.section_fields %}
-                <div class="live-body-card" hidden>
-                  <div class="sample-art" aria-hidden="true"></div>
-                  <strong id="preview-card-{{ forloop.counter }}"></strong>
-                  <p class="section-body" id="preview-body-{{ forloop.counter }}"></p>
-                </div>
-                {% endfor %}
-              </div>
+              <img class="preview-image" id="preview-image" alt="첨부 이미지" hidden>
+              <p class="preview-text" id="preview-body" hidden></p>
               <div class="live-site-contact" id="preview-contact" hidden>연락처 <span id="preview-phone"></span></div>
             </div>
           </div>
-          <small>레이아웃 예시입니다. 실제 배포 화면과 차이가 있을 수 있습니다.</small>
+          <small>입력 내용의 예시 화면입니다. AI 제작 결과는 달라질 수 있습니다.</small>
       </section>
       <article class="surface support" id="grav-guide" hidden>
         <h2>Grav로 시작하기</h2>
@@ -170,7 +146,7 @@
       </article>
       <article class="surface support">
         <h3>지원 범위</h3>
-        <p>고정 사양 LXC와 전용 서브도메인을 제공합니다. 실제 배포와 도메인 발급은 내부 처리 서버에서 진행합니다.</p>
+        <p>Nginx와 고정 사양 LXC, 전용 서브도메인을 제공합니다. 실제 배포와 도메인 발급은 내부 처리 서버에서 진행합니다.</p>
       </article>
     </aside>
     <div class="form-actions">
@@ -178,6 +154,5 @@
       <button class="button" type="submit">호스팅 요청 제출 →</button>
     </div>
   </form>
-  {{ designs|json_script:"design-data" }}
 </section>
 {% endblock %}

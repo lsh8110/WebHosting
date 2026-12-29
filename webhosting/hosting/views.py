@@ -2,14 +2,14 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from .forms import HostingRequestForm
-from .models import HostingRequest
-from .progress import DESIGN_CONTENT, FILTERS, design_preview, filter_key, filter_requests, history_item, status_snapshot
+from .models import HostingRequest, RequestImage
+from .progress import FILTERS, design_preview, filter_key, filter_requests, history_item, status_snapshot
 from .services import send_hosting_request
 
 
@@ -20,7 +20,7 @@ def index(request):
 @login_required
 def hosting_request(request):
     if request.method == "POST":
-        form = HostingRequestForm(request.POST)
+        form = HostingRequestForm(request.POST, request.FILES)
         if form.is_valid():
             try:
                 with transaction.atomic():
@@ -28,17 +28,27 @@ def hosting_request(request):
                     hosting.user = request.user
                     hosting.status = "pending"
                     hosting.save(force_insert=True)
+                    image_data = form.cleaned_data["image_file"]
+                    image = RequestImage.objects.create(request=hosting, **image_data) if image_data else None
             except IntegrityError:
                 form.add_error("subdomain", "이미 사용 중인 서브도메인입니다.")
             else:
-                send_hosting_request(hosting)
+                send_hosting_request(hosting, image)
                 return redirect("hosting:status", request_id=hosting.id)
     else:
-        form = HostingRequestForm(initial={
-            "primary_color": "#2563EB",
-            "secondary_color": "#F1F5F9",
-        })
-    return render(request, "hosting/request.html", {"form": form, "designs": DESIGN_CONTENT})
+        form = HostingRequestForm()
+    return render(request, "hosting/request.html", {"form": form})
+
+
+@never_cache
+@login_required
+@require_GET
+def request_image(request, request_id):
+    image = get_object_or_404(RequestImage, request_id=request_id, request__user=request.user)
+    response = HttpResponse(image.data, content_type=image.media_type)
+    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @login_required
@@ -48,6 +58,7 @@ def hosting_status(request, request_id):
         "hosting_request": hosting,
         "progress": status_snapshot(hosting),
         "preview": design_preview(hosting),
+        "has_image": hosting.site_type == "ai" and RequestImage.objects.filter(request=hosting).exists(),
     })
 
 

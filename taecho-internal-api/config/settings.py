@@ -30,6 +30,10 @@ DATABASES = {
         "OPTIONS": {"charset": "utf8mb4"},
     }
 }
+if os.environ.get("CUSTOMER_DB_HOST"):
+    from .customer_database import CUSTOMER_DATABASE
+    DATABASES["customer"] = CUSTOMER_DATABASE
+
 LANGUAGE_CODE = "ko-kr"
 TIME_ZONE = "Asia/Seoul"
 USE_TZ = True
@@ -50,3 +54,8 @@ LOGGING = {
         "hosting_intake": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
+
+# 4 MiB 이미지와 신청서 데이터의 상한
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DATA_UPLOAD_MAX_NUMBER_FILES = 1

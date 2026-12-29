@@ -1,7 +1,3 @@
-from django.db import models
-
-# Create your models here.
-
 import uuid
 
 from django.db import models
@@ -10,17 +6,13 @@ from django.core.validators import RegexValidator
 
 
 class HostingRequest(models.Model):
-    SITE_TYPES = [("template", "지정 템플릿"), ("grav", "Grav")]
+    SITE_TYPES = [("ai", "AI 제작"), ("grav", "Grav"), ("template", "지정 템플릿")]
 
-    site_type = models.CharField(max_length=12, choices=SITE_TYPES, default="template")
+    site_type = models.CharField(max_length=12, choices=SITE_TYPES, default="ai")
     content = models.JSONField(default=dict, blank=True)
+    ai_options = models.JSONField(default=dict, blank=True)
 
-
-    WEB_SERVERS = [
-        ("nginx", "Nginx"),
-        ("apache", "Apache"),
-    ]
-
+    # 기존 신청의 표시 이름을 보존한다.
     TEMPLATES = [
         ("basic", "기본형"),
         ("business", "기업형"),
@@ -62,7 +54,7 @@ class HostingRequest(models.Model):
 
     web_server = models.CharField(
         max_length=10,
-        choices=WEB_SERVERS,
+        default="nginx",
     )
 
     template_id = models.CharField(
@@ -105,3 +97,12 @@ class HostingRequest(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class RequestImage(models.Model):
+    """공개 URL 없이 요청 하나에 귀속되는 이미지 한 장."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    request = models.OneToOneField(HostingRequest, on_delete=models.CASCADE, related_name="image")
+    media_type = models.CharField(max_length=16)
+    data = models.BinaryField()

@@ -46,9 +46,15 @@
           <dt>프로젝트</dt><dd>{{ hosting_request.service_name }}</dd>
           <dt>서브도메인</dt><dd>{{ hosting_request.subdomain }}</dd>
           <dt>사이트 유형</dt><dd>{{ hosting_request.get_site_type_display }}</dd>
-          <dt>웹 서버</dt><dd>{{ hosting_request.get_web_server_display }}</dd>
+          <dt>웹 서버</dt><dd>{{ hosting_request.web_server|capfirst }}</dd>
           {% if preview %}
+          {% if hosting_request.site_type == "ai" %}
+          <dt>사이트 목적</dt><dd>{{ hosting_request.ai_options.purpose }}</dd>
+          {% if hosting_request.ai_options.style %}<dt>디자인 스타일</dt><dd>{{ hosting_request.ai_options.style }}</dd>{% endif %}
+          {% if hosting_request.ai_options.instructions %}<dt>추가 요청</dt><dd>{{ hosting_request.ai_options.instructions|linebreaksbr }}</dd>{% endif %}
+          {% else %}
           <dt>디자인</dt><dd>{% if preview.template == "blog" %}블로그형{% else %}{{ hosting_request.get_template_id_display }}{% endif %}</dd>
+          {% endif %}
           <dt>메인 색상</dt><dd class="detail-color"><span style="background:{{ preview.primary }}" aria-hidden="true"></span>{{ preview.primary }}</dd>
           <dt>보조 색상</dt><dd class="detail-color"><span style="background:{{ preview.secondary }}" aria-hidden="true"></span>{{ preview.secondary }}</dd>
           <dt>배경 색상</dt><dd class="detail-color"><span style="background:{{ preview.background }}" aria-hidden="true"></span>{{ preview.background }}</dd>
@@ -57,13 +63,18 @@
         </dl>
       </article>
       {% if preview %}
-      <article class="surface saved-preview"><h3>요청 디자인 미리보기</h3><p>신청 당시의 템플릿과 입력 내용을 확인하세요.</p>
+      <article class="surface saved-preview"><h3>신청 내용 미리보기</h3><p>신청할 때 입력한 내용과 색상입니다.</p>
         <div class="live-preview" data-template="{{ preview.template }}" style="--site-primary:{{ preview.primary }};--site-secondary:{{ preview.secondary }};--on-primary:{{ preview.on_primary }};--on-secondary:{{ preview.on_secondary }};--site-background:{{ preview.background }};--on-background:{{ preview.on_background }}">
           <div class="preview-browser"><div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div><span>{{ hosting_request.subdomain }}</span></div>
           <div class="live-site">
             <div class="live-site-nav"><strong>{{ hosting_request.service_name }}</strong></div>
             <div class="live-site-hero"><h4>{{ preview.title }}</h4><p>{{ preview.description }}</p></div>
+            {% if hosting_request.site_type == "ai" %}
+            {% if has_image %}<img class="preview-image" src="{% url 'hosting:image' hosting_request.id %}" alt="첨부 이미지">{% endif %}
+            <p class="preview-text">{{ preview.body }}</p>
+            {% else %}
             <div class="live-site-body">{% for card in preview.sections %}<div class="live-body-card"><div class="sample-art" aria-hidden="true"></div><strong>{{ card.title }}</strong><p class="section-body">{{ card.body }}</p></div>{% endfor %}</div>
+            {% endif %}
             {% if preview.phone %}<div class="live-site-contact">연락처 {{ preview.phone }}</div>{% endif %}
           </div>
         </div>

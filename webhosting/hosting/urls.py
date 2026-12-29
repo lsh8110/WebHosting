@@ -8,6 +8,7 @@ urlpatterns = [
     path("hosting/history/", views.hosting_history, name="history"),
     path("hosting/history/data/", views.hosting_history_data, name="history_data"),
     path("hosting/status/<uuid:request_id>/data/", views.hosting_status_data, name="status_data"),
+    path("hosting/status/<uuid:request_id>/image/", views.request_image, name="image"),
     path("", views.index, name="index"),
 
     path("accounts/signup/", views.signup, name="signup"),

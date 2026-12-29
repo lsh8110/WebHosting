@@ -5,9 +5,8 @@
   const preview = document.getElementById("live-preview");
   if (!form || !preview) return;
 
-  const templates = JSON.parse(document.getElementById("design-data").textContent);
-  const settings = document.getElementById("template-settings");
-  const templatePreview = document.getElementById("template-preview");
+  const settings = document.getElementById("ai-settings");
+  const aiPreview = document.getElementById("ai-preview");
   const gravGuide = document.getElementById("grav-guide");
   const byId = id => document.getElementById(id);
 
@@ -15,12 +14,12 @@
     const grav = form.elements.site_type.value === "grav";
     settings.hidden = grav;
     settings.disabled = grav;
-    templatePreview.hidden = grav;
+    aiPreview.hidden = grav;
     gravGuide.hidden = !grav;
     for (const field of settings.querySelectorAll("input, textarea, select")) {
       field.disabled = grav;
     }
-    for (const field of ["headline", "description", "primary_color", "secondary_color", "background_color"]) {
+    for (const field of ["purpose", "headline", "description", "body", "primary_color", "secondary_color", "background_color"]) {
       form.elements[field].required = !grav;
     }
   }
@@ -29,13 +28,6 @@
   const validColor = /^#[0-9a-fA-F]{6}$/;
   const name = form.elements.service_name;
   const subdomain = form.elements.subdomain;
-  const server = form.elements.web_server;
-  const serverHelp = document.getElementById("web-server-help");
-  const serverDescriptions = {
-    nginx: "Nginx — 정적 웹사이트 호스팅에 적합한 기본 선택",
-    apache: "Apache — 다양한 웹 서버 설정 및 호환성을 지원하는 선택"
-  };
-
   function contrastingText(hex) {
     const rgb = hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255);
     const linear = rgb.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
@@ -47,10 +39,6 @@
     if (!validColor.test(value)) return;
     preview.style.setProperty("--site-" + kind, value);
     preview.style.setProperty("--on-" + kind, contrastingText(value));
-
-    form.querySelectorAll(".design-thumb").forEach(thumb => {
-      thumb.style.setProperty("--thumb-" + kind, value);
-    });
   }
 
   Object.keys(defaults).forEach(kind => {
@@ -78,24 +66,34 @@
     });
   });
 
-  function setTemplate() {
-    const selected = form.querySelector('input[name="template_id"]:checked');
-    const key = selected && Object.prototype.hasOwnProperty.call(templates, selected.value) ? selected.value : "basic";
-    const [, title, description] = templates[key];
-    preview.dataset.template = key;
+  function updateContent() {
     const phone = form.elements.phone.value.trim();
     byId("preview-phone").textContent = phone;
     byId("preview-contact").hidden = !phone;
-    byId("preview-title").textContent = form.elements.headline.value.trim() || title;
-    byId("preview-description").textContent = form.elements.description.value.trim() || description;
-    for (let number = 1; number <= 3; number++) {
-      const heading = byId("preview-card-" + number);
-      const body = byId("preview-body-" + number);
-      heading.textContent = form.elements["section_" + number + "_title"].value.trim();
-      body.textContent = form.elements["section_" + number + "_body"].value.trim();
-      heading.parentElement.hidden = !heading.textContent;
+    byId("preview-title").textContent = form.elements.headline.value.trim() || "메인 제목";
+    byId("preview-description").textContent = form.elements.description.value.trim() || "소개글";
+    const body = byId("preview-body");
+    body.textContent = form.elements.body.value.trim();
+    body.hidden = !body.textContent;
+  }
+
+  const imageInput = form.elements.image_file;
+  const image = byId("preview-image");
+  let imageUrl;
+  function updateImage() {
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    image.removeAttribute("src");
+    image.hidden = true;
+    const file = imageInput.files[0];
+    imageUrl = null;
+    if (file && file.size <= 4 * 1024 * 1024 && imageInput.accept.split(",").includes(file.type)) {
+      imageUrl = URL.createObjectURL(file);
+      image.src = imageUrl;
+      image.hidden = false;
     }
   }
+  image.addEventListener("error", () => { image.hidden = true; });
+  imageInput.addEventListener("change", updateImage);
 
   function updateProject() {
     document.getElementById("preview-site-name").textContent = name.value.trim() || "나의 웹사이트";
@@ -104,27 +102,16 @@
     document.getElementById("preview-address").textContent = (validSubdomain ? requested : "myportfolio") + "." + preview.dataset.domain;
   }
 
-  function updateServer() {
-    serverHelp.textContent = serverDescriptions[server.value] || "사용할 웹 서버 종류를 선택해 주세요.";
-  }
-
-  form.querySelectorAll('input[name="template_id"]').forEach(radio => {
-    radio.addEventListener("change", setTemplate);
-  });
-  if (!form.querySelector('input[name="template_id"]:checked') && form.elements.site_type.value === "grav") {
-    form.querySelector('input[name="template_id"][value="basic"]').checked = true;
-  }
   for (const radio of form.elements.site_type) {
     radio.addEventListener("change", updateSiteType);
   }
-  for (const field of settings.querySelectorAll("input[type=text], input[type=tel], textarea")) {
-    if (!field.name.endsWith("_color")) field.addEventListener("input", setTemplate);
+  for (const name of ["headline", "description", "body", "phone"]) {
+    form.elements[name].addEventListener("input", updateContent);
   }
   updateSiteType();
   name.addEventListener("input", updateProject);
   subdomain.addEventListener("input", updateProject);
-  server.addEventListener("change", updateServer);
-  setTemplate();
+  updateContent();
+  updateImage();
   updateProject();
-  updateServer();
 })();

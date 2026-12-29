@@ -1,3 +1,4 @@
+import json
 import os
 
 import requests
@@ -7,7 +8,7 @@ from django.utils import timezone
 from .models import HostingRequest
 
 
-def send_hosting_request(hosting):
+def send_hosting_request(hosting, image=None):
     # 내부 서버 URL과 인증 토큰은 환경변수
     api_url = os.environ.get("INTERNAL_API_URL")
     api_token = os.environ.get("INTERNAL_API_TOKEN")
@@ -23,17 +24,30 @@ def send_hosting_request(hosting):
         "web_server": hosting.web_server,
         "site_type": hosting.site_type,
         "content": hosting.content,
-        "template_id": hosting.template_id,
         "primary_color": hosting.primary_color,
         "secondary_color": hosting.secondary_color,
         "background_color": hosting.background_color,
     }
 
+    if hosting.site_type == "ai":
+        payload["ai_options"] = hosting.ai_options
+        payload["image_id"] = str(image.id) if image else None
+    else:
+        payload["template_id"] = hosting.template_id
+
+    # 파일은 JSON 메타데이터와 같은 요청에 포함해 별도 업로드가 남지 않도록 한다.
+    body = {"json": payload}
+    if image:
+        body = {
+            "data": {"payload": json.dumps(payload, ensure_ascii=False)},
+            "files": {"image_file": ("image", image.data, image.media_type)},
+        }
+
     try:
         # 내부 서버에 보내는 요청 및 응답
         response = requests.post(
             api_url,
-            json=payload,
+            **body,
             headers={
                 "Authorization": f"Bearer {api_token}",
                 "Idempotency-Key": str(hosting.id),

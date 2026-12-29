@@ -140,7 +140,10 @@ def design_preview(hosting):
     if hosting.site_type == "grav":
         return None
     template = hosting.template_id
-    if template == "blog":
+    if hosting.site_type == "ai":
+        template = "ai"
+        category, title, description, action, cards = "", "", "", "", ()
+    elif template == "blog":
         category, title, description, action, cards = LEGACY_BLOG
     else:
         template = template if template in DESIGN_CONTENT else "basic"
@@ -156,5 +159,6 @@ def design_preview(hosting):
         "primary": primary, "secondary": secondary,
         "background": background, "on_background": contrast_color(background),
         "phone": content.get("phone", ""),
+        "body": content.get("body", ""),
         "on_primary": contrast_color(primary), "on_secondary": contrast_color(secondary),
     }
