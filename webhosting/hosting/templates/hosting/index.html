@@ -1,4 +1,5 @@
 {% extends "hosting/base.html" %}
+{% load static %}
 {% block title %}Taecho Village | 웹 호스팅{% endblock %}
 {% block content %}
 <section class="hero shell">
@@ -10,6 +11,9 @@
       <a class="button secondary" href="{% url 'hosting:history' %}">진행 상황 확인</a>
     </div>
   </div>
+  <img class="hero-image" src="{% static 'hosting/village.webp' %}"
+       width="1536" height="1024" fetchpriority="high"
+       alt="웹사이트와 서버를 중심으로 펼쳐진 초록 지붕의 작은 마을">
 </section>
 <section class="features-section" aria-labelledby="features-heading">
   <div class="shell">
