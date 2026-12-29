@@ -1,0 +1,41 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Taecho Village{% endblock %}</title>
+  <link href="{% static 'hosting/bootstrap-5.3.3.min.css' %}" rel="stylesheet">
+  <link href="{% static 'hosting/portal.css' %}" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell nav-shell">
+      <a class="brand" href="{% url 'hosting:index' %}"><span class="brand-mark" aria-hidden="true">▦</span> Taecho Village</a>
+      <nav class="main-nav" aria-label="주 메뉴">
+        <a class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}" href="{% url 'hosting:index' %}">서비스 소개</a>
+        <a class="{% if request.resolver_match.url_name == 'request' %}active{% endif %}" href="{% url 'hosting:request' %}">호스팅 요청</a>
+        <a class="{% if request.resolver_match.url_name == 'status' or request.resolver_match.url_name == 'history' %}active{% endif %}" href="{% url 'hosting:history' %}">진행 상황</a>
+      </nav>
+      <div class="account-nav">
+        {% if user.is_authenticated %}
+          <span class="account-name">{{ user.username }}</span>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button" type="submit">로그아웃</button></form>
+        {% else %}
+          <a href="{% url 'login' %}">로그인</a>
+          <a class="button small" href="{% url 'hosting:signup' %}">회원가입</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer class="site-footer">
+    <div class="shell footer-row">
+      <a class="brand" href="{% url 'hosting:index' %}">Taecho Village.</a>
+      <span>태초마을 · 웹 호스팅 서비스</span>
+      <span>© {% now "Y" %} TAECHO VILLAGE</span>
+    </div>
+  </footer>
+</body>
+</html>

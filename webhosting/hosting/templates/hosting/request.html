@@ -1,0 +1,167 @@
+{% extends "hosting/base.html" %}
+{% load static %}
+{% block title %}웹 호스팅 요청 | Taecho Village{% endblock %}
+{% block head %}
+<link href="{% static 'hosting/request.css' %}" rel="stylesheet">
+<script src="{% static 'hosting/request.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<section class="shell page-section">
+  <div class="page-heading"><span class="eyebrow">02 / HOSTING REQUEST</span><h1>웹 호스팅 요청</h1><p>사이트를 만드는 방식을 선택하고 프로젝트 정보를 입력하세요.</p></div>
+  <form class="request-layout site-editor" method="post" id="hosting-request-form">
+    <div class="surface project-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="form-heading"><h2>프로젝트 정보</h2><span class="eyebrow">* 필수 입력</span></div>
+      <div class="fields">
+        <fieldset class="field full design-field">
+          <legend>사이트 유형 *</legend>
+          <div class="design-grid">
+            {% for option in form.site_type %}
+            <label class="design-option">
+              {{ option.tag }}
+              <span class="design-card">
+                <span class="design-card-title">{{ option.choice_label }}<span class="design-check" aria-hidden="true">✓</span></span>
+                <small>{% if option.data.value == "grav" %}배포 후 관리자 화면에서 글과 테마를 편집합니다.{% else %}디자인을 고르고 페이지 내용을 직접 입력합니다.{% endif %}</small>
+              </span>
+            </label>
+            {% endfor %}
+          </div>
+          {{ form.site_type.errors }}
+        </fieldset>
+        <div class="field full">
+          <label for="{{ form.service_name.id_for_label }}">프로젝트 이름 *</label>
+          {{ form.service_name }}{{ form.service_name.errors }}
+        </div>
+        <div class="field full">
+          <label for="{{ form.subdomain.id_for_label }}">희망 서브도메인 *</label>
+          <div class="domain-input">
+            {{ form.subdomain }}
+            <span class="domain-suffix">.{{ form.domain_suffix }}</span>
+          </div>
+          {{ form.subdomain.errors }}
+          <small>영문 소문자, 숫자, 하이픈으로 입력하세요. {% if form.domain_is_example %}표시된 도메인은 예시이며 실제 주소는 배포 완료 후 확인할 수 있습니다.{% endif %}</small>
+        </div>
+        <fieldset class="field full template-settings" id="template-settings">
+        <div class="field full">
+          <label for="{{ form.web_server.id_for_label }}">웹 서버 *</label>
+          {{ form.web_server }}{{ form.web_server.errors }}
+          <small id="web-server-help">Nginx — 정적 웹사이트 호스팅에 적합한 기본 선택</small>
+        </div>
+        <fieldset class="field full design-field">
+          <legend>디자인 종류 *</legend>
+          <p class="field-description">디자인과 색상을 선택하면 미리보기에 바로 반영됩니다.</p>
+          <div class="design-grid">
+            {% for option, description in form.design_choices %}
+              <label class="design-option">
+                {{ option.tag }}
+                <span class="design-card">
+                  <span class="design-thumb thumb-{{ option.data.value }}" aria-hidden="true">
+                    <span class="thumb-head"><i></i><i></i><i></i></span>
+                    <span class="thumb-banner"><i></i><i></i><i></i></span>
+                    <span class="thumb-content"><i></i><i></i><i></i></span>
+                  </span>
+                  <span class="design-card-title">{{ option.choice_label }}<span class="design-check" aria-hidden="true">✓</span></span>
+                  <small>{{ description }}</small>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          {{ form.template_id.errors }}
+        </fieldset>
+        <div class="field">
+          <label for="{{ form.primary_color.id_for_label }}">메인 색상 *</label>
+          <div class="color-input">
+            <input type="color" value="#2563eb" data-color-picker="primary" aria-label="메인 색상 선택">
+            {{ form.primary_color }}
+          </div>
+          {{ form.primary_color.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.secondary_color.id_for_label }}">보조 색상 *</label>
+          <div class="color-input">
+            <input type="color" value="#f1f5f9" data-color-picker="secondary" aria-label="보조 색상 선택">
+            {{ form.secondary_color }}
+          </div>
+          {{ form.secondary_color.errors }}
+        </div>
+
+        <div class="field full">
+          <label for="{{ form.headline.id_for_label }}">메인 제목 *</label>
+          {{ form.headline }}{{ form.headline.errors }}
+        </div>
+        <div class="field full">
+          <label for="{{ form.description.id_for_label }}">소개글 *</label>
+          {{ form.description }}{{ form.description.errors }}
+        </div>
+        <div class="field full">
+          <h3>추가 섹션</h3>
+          <small>최대 3개까지 작성할 수 있습니다. 제목이 비어 있는 섹션은 표시하지 않습니다.</small>
+          {% for title, body in form.section_fields %}
+          <details class="section-editor" {% if forloop.first or title.value or body.value or title.errors or body.errors %}open{% endif %}>
+            <summary>섹션 {{ forloop.counter }}{% if title.value %} · {{ title.value }}{% endif %}</summary>
+            <div class="field">
+              <label for="{{ title.id_for_label }}">{{ title.label }}</label>
+              {{ title }}{{ title.errors }}
+              <label for="{{ body.id_for_label }}">{{ body.label }}</label>
+              {{ body }}{{ body.errors }}
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+        </fieldset>
+        <noscript><p class="field full">Grav를 선택하면 디자인과 본문 입력은 무시됩니다. 실시간 미리보기는 JavaScript를 켜면 사용할 수 있습니다.</p></noscript>
+      </div>
+    </div>
+    <aside class="request-side" id="site-preview">
+      <section class="preview-section" id="template-preview" aria-labelledby="live-preview-heading">
+          <div class="live-preview-heading">
+            <div><h3 id="live-preview-heading">실시간 미리보기</h3><p>입력한 내용과 색상이 바로 반영됩니다.</p></div>
+          </div>
+          <div class="live-preview" id="live-preview" data-template="basic" data-domain="{{ form.domain_suffix }}">
+            <div class="preview-browser">
+              <div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <span id="preview-address">myportfolio.{{ form.domain_suffix }}</span>
+            </div>
+            <div class="live-site">
+              <div class="live-site-nav">
+                <strong id="preview-site-name">나의 웹사이트</strong>
+
+              </div>
+              <div class="live-site-hero">
+                <span id="preview-category">WELCOME</span>
+                <h4 id="preview-title">환영합니다</h4>
+                <p id="preview-description">나만의 이야기를 담은 웹사이트입니다.</p>
+
+              </div>
+              <div class="live-site-body" id="preview-body">
+                {% for title, body in form.section_fields %}
+                <div class="live-body-card" hidden>
+                  <div class="sample-art" aria-hidden="true"></div>
+                  <strong id="preview-card-{{ forloop.counter }}"></strong>
+                  <p class="section-body" id="preview-body-{{ forloop.counter }}"></p>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          <small>레이아웃 예시입니다. 실제 배포 화면과 차이가 있을 수 있습니다.</small>
+      </section>
+      <article class="surface support" id="grav-guide" hidden>
+        <h2>Grav로 시작하기</h2>
+        <p>Grav는 Nginx로 제공됩니다. 배포 후 사이트의 <code>/admin</code>에서 페이지를 작성하고 테마를 변경하세요.</p>
+        <p>초기 관리자 계정 설정은 배포 담당자와 확인해 주세요.</p>
+      </article>
+      <article class="surface support">
+        <h3>지원 범위</h3>
+        <p>고정 사양 LXC와 전용 서브도메인을 제공합니다. 실제 배포와 도메인 발급은 내부 처리 서버에서 진행합니다.</p>
+      </article>
+    </aside>
+    <div class="form-actions">
+      <small>접수 후 진행 상황 페이지에서 확인할 수 있어요.</small>
+      <button class="button" type="submit">호스팅 요청 제출 →</button>
+    </div>
+  </form>
+  {{ designs|json_script:"design-data" }}
+</section>
+{% endblock %}

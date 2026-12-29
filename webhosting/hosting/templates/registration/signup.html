@@ -1,0 +1,21 @@
+{% extends "hosting/base.html" %}
+{% block title %}회원가입 | Taecho Village{% endblock %}
+{% block content %}
+<section class="shell auth-layout">
+  <aside class="auth-panel">
+    <span class="panel-kicker panel-tag">TAECHO VILLAGE / ACCOUNT</span>
+    <h1>첫 웹사이트를<br>공개해 보세요</h1>
+    <p>계정을 만들고 호스팅을 요청하세요.<br>배포가 완료되면 발급된 주소를 확인할 수 있어요.</p>
+    <div class="account-steps"><div><span>01</span> 호스팅 요청</div><div><span>02</span> 배포 진행 상황 확인</div><div><span>03</span> 결과 도메인 확인</div></div>
+    <div class="account-panel-footer"><span>WEB HOSTING / KR</span><span class="live"><i></i> TAECHO VILLAGE</span></div>
+  </aside>
+  <div class="auth-form-wrap">
+    <div class="surface auth-form"><span class="eyebrow">05 / CREATE ACCOUNT</span><h2>회원가입</h2><p>호스팅을 시작하려면 계정을 만들어 주세요.</p>
+      <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+      {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>{% endfor %}
+      <button class="button full-button" type="submit">계정 만들기</button></form>
+    </div>
+    <p class="auth-switch">이미 계정이 있나요? <a href="{% url 'login' %}">로그인</a></p>
+  </div>
+</section>
+{% endblock %}

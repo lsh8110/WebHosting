@@ -1,0 +1,11 @@
+.env
+.git
+__pycache__
+*.pyc
+uploads
+generated
+.env.*
+!.env.example
+staticfiles/
+*.sqlite3
+*.log

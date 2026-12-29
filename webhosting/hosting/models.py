@@ -1,0 +1,102 @@
+from django.db import models
+
+# Create your models here.
+
+import uuid
+
+from django.db import models
+from django.conf import settings
+from django.core.validators import RegexValidator
+
+
+class HostingRequest(models.Model):
+    SITE_TYPES = [("template", "지정 템플릿"), ("grav", "Grav")]
+
+    site_type = models.CharField(max_length=12, choices=SITE_TYPES, default="template")
+    content = models.JSONField(default=dict, blank=True)
+
+
+    WEB_SERVERS = [
+        ("nginx", "Nginx"),
+        ("apache", "Apache"),
+    ]
+
+    TEMPLATES = [
+        ("basic", "기본형"),
+        ("business", "기업형"),
+        ("portfolio", "포트폴리오형"),
+        ("blog", "블로그형"),
+    ]
+
+    STATUSES = [
+        ("pending", "전달 대기"),
+        ("submitted", "전달 완료"),
+        ("creating", "LXC 생성 중"),
+        ("deployed", "배포 완료 · 도메인 대기"),
+        ("completed", "생성 완료"),
+        ("failed", "생성 실패"),
+    ]
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+    )
+
+    service_name = models.CharField(max_length=100)
+
+    subdomain = models.CharField(
+        max_length=63,
+        unique=True,
+        validators=[
+            RegexValidator(
+                r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                "올바른 서브도메인을 입력하세요.",
+            )
+        ],
+    )
+
+    web_server = models.CharField(
+        max_length=10,
+        choices=WEB_SERVERS,
+    )
+
+    template_id = models.CharField(
+        max_length=20,
+        choices=TEMPLATES,
+        blank=True,
+    )
+
+    primary_color = models.CharField(
+        max_length=7,
+        blank=True,
+        validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$")],
+    )
+
+    secondary_color = models.CharField(
+        max_length=7,
+        blank=True,
+        validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$")],
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUSES,
+        default="pending",
+    )
+
+    domain = models.CharField(max_length=253, blank=True)
+
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    creating_at = models.DateTimeField(null=True, blank=True)
+    deployed_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    failure_message = models.CharField(max_length=300, blank=True, default="")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)

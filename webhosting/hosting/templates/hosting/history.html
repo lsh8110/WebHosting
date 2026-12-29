@@ -1,0 +1,27 @@
+{% extends "hosting/base.html" %}
+{% load static %}
+{% block title %}호스팅 진행 상황 | Taecho Village{% endblock %}
+{% block head %}
+<link href="{% static 'hosting/status.css' %}" rel="stylesheet">
+<script src="{% static 'hosting/status.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<section class="shell page-section" id="hosting-history-page" data-api="{% url 'hosting:history_data' %}" data-filter="{{ selected_filter }}">
+  <div class="heading-row"><div class="page-heading"><span class="eyebrow">03 / DEPLOYMENT STATUS</span><h1>호스팅 진행 상황</h1><p>내 호스팅 요청의 배포 상태를 확인하세요.</p></div><a class="button" href="{% url 'hosting:request' %}">+ 새 호스팅 요청</a></div>
+  <div class="history-toolbar">
+    <nav class="status-filters" aria-label="요청 상태 필터">
+      {% for key, label in filters %}<a href="?status={{ key }}" data-filter="{{ key }}" {% if selected_filter == key %}class="active" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+    <span class="refresh-indicator" id="history-refresh" role="status">● 자동 갱신</span>
+  </div>
+  <div class="surface history-list" id="history-list">
+    {% for item in hosting_requests %}
+    <a class="history-row" href="{{ item.url }}"><div class="history-info"><strong>{{ item.name }}</strong><span>{{ item.subdomain }} · {{ item.created_at }}</span></div><div class="history-progress"><progress max="100" value="{{ item.progress }}" aria-label="{{ item.name }} 진행률"></progress><span>{{ item.progress }}%</span></div><span class="status-badge {{ item.status }}">{{ item.status_label }}</span><span aria-hidden="true">→</span></a>
+    {% empty %}<div class="empty-state"><h2>{% if selected_filter == 'all' %}아직 호스팅 요청이 없습니다.{% else %}해당 상태의 요청이 없습니다.{% endif %}</h2><p>다른 상태를 조회하거나 새 호스팅을 신청해 보세요.</p><a class="button" href="{% url 'hosting:request' %}">호스팅 요청하기 ↗</a></div>{% endfor %}
+  </div>
+  <template id="history-row-template">
+    <a class="history-row"><div class="history-info"><strong></strong><span></span></div><div class="history-progress"><progress max="100"></progress><span></span></div><span class="status-badge"></span><span aria-hidden="true">→</span></a>
+  </template>
+  <template id="history-empty-template"><div class="empty-state"><h2>해당 상태의 요청이 없습니다.</h2><p>다른 상태를 조회하거나 새 호스팅을 신청해 보세요.</p><a class="button" href="{% url 'hosting:request' %}">호스팅 요청하기 ↗</a></div></template>
+</section>
+{% endblock %}

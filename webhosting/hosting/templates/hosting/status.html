@@ -1,0 +1,81 @@
+{% extends "hosting/base.html" %}
+{% load static %}
+{% block title %}호스팅 진행 상황 | Taecho Village{% endblock %}
+{% block head %}
+<link href="{% static 'hosting/request.css' %}" rel="stylesheet">
+<link href="{% static 'hosting/status.css' %}" rel="stylesheet">
+<script src="{% static 'hosting/status.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<section class="shell page-section" id="hosting-status-page" data-api="{% url 'hosting:status_data' hosting_request.id %}">
+  <div class="heading-row"><div class="page-heading"><span class="eyebrow">03 / DEPLOYMENT STATUS</span><h1>호스팅 진행 상황</h1><p>배포 이력을 확인하고, 공개된 웹사이트 주소를 확인하세요.</p></div><a class="button secondary" href="{% url 'hosting:request' %}">+ 새 호스팅 요청</a></div>
+  <div class="surface summary">
+    <div><span class="muted eyebrow">프로젝트</span><h2>{{ hosting_request.service_name }}</h2></div>
+    <div class="summary-meta"><div><span>요청 번호</span><strong class="mono">{{ hosting_request.id }}</strong></div><div><span>요청 일시</span><strong class="mono">{{ hosting_request.created_at|date:"Y.m.d H:i" }}</strong></div><span class="status-badge {{ progress.status }}" id="summary-status">● {{ progress.status_label }}</span></div>
+  </div>
+  <section class="surface progress-summary" aria-labelledby="progress-heading">
+    <div class="progress-heading"><div><span class="eyebrow">DEPLOYMENT PROGRESS</span><h2 id="progress-heading">전체 진행도</h2></div><strong id="progress-percent">{{ progress.progress }}%</strong></div>
+    <progress id="deployment-progress" max="100" value="{{ progress.progress }}" aria-labelledby="progress-heading">{{ progress.progress }}%</progress>
+    <div class="progress-caption"><p id="stage-count">완료 단계 {{ progress.completed_steps }}/4</p><span id="refresh-indicator" class="refresh-indicator" role="status">● 자동 갱신</span></div>
+    <p id="status-message" class="status-message" role="status" aria-live="polite">{{ progress.message }}</p>
+    <div id="failure-box" class="failure-box" {% if progress.status != 'failed' %}hidden{% endif %} role="alert">
+      <strong>호스팅 생성 실패</strong><p id="failure-message">{{ progress.failure_message|default:"상세 사유가 아직 등록되지 않았습니다." }}</p>
+    </div>
+  </section>
+  <div class="status-layout">
+    <article class="surface timeline"><span class="eyebrow">DEPLOYMENT HISTORY</span><h2>배포 진행 내역</h2>
+      <ol id="timeline-list">
+        {% for step in progress.steps %}
+        <li class="{{ step.state }}"><span class="step-number">{{ step.number }}</span><div><h3>{{ step.title }}</h3><p>{{ step.message }}</p></div><time>{{ step.time }}</time></li>
+        {% endfor %}
+      </ol>
+      <p class="timeline-note">진행률은 실제 소요 시간이 아닌 완료된 단계 수를 기준으로 표시합니다.</p>
+    </article>
+    <aside class="status-aside">
+      <article class="domain-card"><div class="domain-top"><span class="panel-kicker">PUBLISHED DOMAIN</span><span class="status-badge {{ progress.status }}" id="domain-status">{{ progress.status_label }}</span></div><h2>결과 도메인</h2>
+        <div class="domain-value" id="published-domain">{% if progress.domain %}{{ progress.domain }}{% elif progress.status == 'completed' %}도메인 정보 확인 중{% elif progress.status == 'failed' %}도메인 미발급{% else %}도메인 발급 대기 중{% endif %}</div>
+        <div class="domain-actions" id="domain-actions" {% if not progress.domain %}hidden{% endif %}><a class="button lavender" id="open-domain" {% if progress.domain_url %}href="{{ progress.domain_url }}"{% endif %} target="_blank" rel="noopener noreferrer">사이트 열기 ↗</a><button class="button domain-copy" type="button" id="copy-domain">주소 복사</button></div>
+        <p id="domain-help" {% if progress.domain %}hidden{% endif %}>배포 완료 후 접속 주소를 확인할 수 있어요.</p>
+        <p id="copy-feedback" class="copy-feedback" role="status"></p>
+      </article>
+      <div class="surface update-time"><span>마지막 상태 갱신</span><time id="last-updated">{{ progress.updated_at }}</time></div>
+      <div class="surface update-time" id="completion-row" {% if progress.status != 'completed' %}hidden{% endif %}><span>생성 완료 일시</span><time id="completion-time">{{ progress.completed_at|default:"기록 없음" }}</time></div>
+      <article class="surface details">
+        <h3>요청 정보</h3>
+        <dl>
+          <dt>프로젝트</dt><dd>{{ hosting_request.service_name }}</dd>
+          <dt>서브도메인</dt><dd>{{ hosting_request.subdomain }}</dd>
+          <dt>사이트 유형</dt><dd>{{ hosting_request.get_site_type_display }}</dd>
+          <dt>웹 서버</dt><dd>{{ hosting_request.get_web_server_display }}</dd>
+          {% if preview %}
+          <dt>디자인</dt><dd>{{ hosting_request.get_template_id_display }}</dd>
+          <dt>메인 색상</dt><dd class="detail-color"><span style="background:{{ preview.primary }}" aria-hidden="true"></span>{{ preview.primary }}</dd>
+          <dt>보조 색상</dt><dd class="detail-color"><span style="background:{{ preview.secondary }}" aria-hidden="true"></span>{{ preview.secondary }}</dd>
+          {% endif %}
+        </dl>
+      </article>
+      {% if preview %}
+      <article class="surface saved-preview"><h3>요청 디자인 미리보기</h3><p>신청 당시의 템플릿과 입력 내용을 확인하세요.</p>
+        <div class="live-preview" data-template="{{ preview.template }}" style="--site-primary:{{ preview.primary }};--site-secondary:{{ preview.secondary }};--on-primary:{{ preview.on_primary }};--on-secondary:{{ preview.on_secondary }}">
+          <div class="preview-browser"><div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div><span>{{ hosting_request.subdomain }}</span></div>
+          <div class="live-site">
+            <div class="live-site-nav"><strong>{{ hosting_request.service_name }}</strong></div>
+            <div class="live-site-hero"><span>{{ preview.category }}</span><h4>{{ preview.title }}</h4><p>{{ preview.description }}</p></div>
+            <div class="live-site-body">{% for card in preview.sections %}<div class="live-body-card"><div class="sample-art" aria-hidden="true"></div><strong>{{ card.title }}</strong><p class="section-body">{{ card.body }}</p></div>{% endfor %}</div>
+          </div>
+        </div>
+        <small>신청한 디자인과 콘텐츠를 기준으로 표시한 예시입니다.</small>
+      </article>
+      {% else %}
+      <article class="surface saved-preview">
+        <h3>Grav 사이트 관리</h3>
+        <p>사이트가 준비되면 Grav 관리자 화면에서 페이지와 테마를 편집할 수 있습니다.</p>
+        <a id="grav-admin-link" class="back-link" {% if progress.domain_url %}href="{{ progress.domain_url }}/admin"{% else %}hidden{% endif %} rel="noopener noreferrer" target="_blank">Grav 관리자 화면 열기 ↗</a>
+      </article>
+      {% endif %}
+    </aside>
+  </div>
+  <noscript><p class="timeline-note">자동 갱신을 사용하려면 JavaScript를 활성화하세요. 브라우저를 새로고침해도 현재 상태를 확인할 수 있습니다.</p></noscript>
+  <a class="back-link" href="{% url 'hosting:history' %}">← 요청 내역으로 돌아가기</a>
+</section>
+{% endblock %}

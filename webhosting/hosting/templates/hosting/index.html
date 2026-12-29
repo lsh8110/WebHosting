@@ -1,0 +1,67 @@
+{% extends "hosting/base.html" %}
+{% block title %}Taecho Village | 웹 호스팅{% endblock %}
+{% block content %}
+<section class="hero shell">
+  <div class="hero-copy">
+    <span class="eyebrow tag">01 / WEB HOSTING</span>
+    <h1>내 웹사이트를<br>세상에 공개하세요</h1>
+    <p>지정 템플릿에 직접 내용을 채우거나 Grav로 사이트를 관리하세요. 호스팅 신청부터 배포 진행 상황, 전용 도메인 확인까지 한곳에서 관리할 수 있습니다.</p>
+    <div class="button-row">
+      <a class="button" href="{% url 'hosting:request' %}">호스팅 요청하기 ↗</a>
+      <a class="button secondary" href="{% url 'hosting:history' %}">진행 상황 확인</a>
+    </div>
+  </div>
+  <div class="preview-panel" aria-label="호스팅 진행 화면 예시">
+    <div class="preview-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>DEPLOYMENT / PREVIEW</span></div>
+    <div class="preview-inner">
+      <span class="panel-kicker">PROJECT / PORTFOLIO</span>
+      <h2>portfolio-site</h2>
+      <div class="preview-steps"><span>01 요청 접수</span><span>02 사이트 배포</span><span class="preview-complete">03 공개 완료</span></div>
+    </div>
+    <div class="preview-bottom"><span>portfolio.example.com</span><span class="live"><i></i> 예시 화면</span></div>
+  </div>
+</section>
+<section class="features-section" aria-labelledby="features-heading">
+  <div class="shell">
+    <span class="eyebrow">HOSTING FEATURES</span>
+    <h2 id="features-heading">서비스 주요 특징</h2>
+    <div class="features-grid">
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">▦</div>
+        <h3>독립된 호스팅 환경</h3>
+        <p>고객별 LXC 컨테이너를 통해 독립된 웹사이트 실행 환경을 제공할 예정입니다.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">◈</div>
+        <h3>맞춤형 웹 디자인</h3>
+        <p>지정 템플릿은 입력한 글과 색상을 바로 미리 볼 수 있습니다. Grav는 배포 후 관리자 화면에서 편집할 수 있습니다.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">↗</div>
+        <h3>자동 배포</h3>
+        <p>호스팅 신청부터 웹사이트 배포까지 자동화된 과정을 통해 진행할 예정입니다.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">◎</div>
+        <h3>전용 서브도메인</h3>
+        <p>배포가 완료되면 발급된 전용 웹사이트 접속 주소를 확인할 수 있습니다.</p>
+      </article>
+    </div>
+    <p class="features-note">현재 호스팅 신청을 이용할 수 있으며, 자동 배포와 도메인 발급은 내부 서버 연동 후 제공됩니다.</p>
+  </div>
+</section>
+<section class="how-section">
+  <div class="shell">
+    <span class="eyebrow">HOW IT WORKS / 01–03</span>
+    <h2>웹사이트가 공개되기까지</h2>
+    <div class="how-grid">
+      <article><span class="eyebrow">STEP 01</span><h3>호스팅 요청</h3><p>프로젝트 정보와 디자인 선택을 통해 호스팅을 요청하세요.</p></article>
+      <article><span class="eyebrow">STEP 02</span><h3>배포 진행 확인</h3><p>요청 접수부터 사이트 배포까지 현재 단계를 확인하세요.</p></article>
+      <article><span class="eyebrow">STEP 03</span><h3>결과 도메인 확인</h3><p>배포가 완료되면 발급된 도메인으로 웹사이트에 접속하세요.</p></article>
+    </div>
+  </div>
+</section>
+<section class="shell cta-wrap">
+  <div class="cta"><div><h3>나만의 웹사이트를 시작해 보세요</h3><p>지정 템플릿과 Grav 중 원하는 방식을 선택하세요.</p></div><a class="button" href="{% url 'hosting:request' %}">호스팅 요청하기 ↗</a></div>
+</section>
+{% endblock %}
