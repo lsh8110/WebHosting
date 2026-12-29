@@ -82,6 +82,10 @@ SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 EC2_DEPLOYMENT = os.environ.get("EC2_DEPLOYMENT") == "1"
 
+if EC2_DEPLOYMENT:
+    # EC2의 8081 포트는 신뢰하는 ALB에서만 접근하도록 제한한다.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 ALLOWED_HOSTS = os.environ[
     "DJANGO_ALLOWED_HOSTS"
 ].split(",")

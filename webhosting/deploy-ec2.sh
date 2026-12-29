@@ -25,7 +25,7 @@ compose config --quiet
 compose build web
 compose run --rm --no-deps web python manage.py check
 compose run --rm --no-deps web python manage.py migrate --check
-compose up -d --no-build web nginx
-compose restart nginx
+# Git이 교체한 Nginx 설정 파일을 다시 바인드한다.
+compose up -d --no-build --force-recreate web nginx
 compose ps
 git log -1 --format='Deployed %h %s'
