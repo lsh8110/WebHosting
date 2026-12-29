@@ -9,11 +9,11 @@ from .models import HostingRequest
 class HostingRequestForm(forms.ModelForm):
     purpose = forms.CharField(
         label="사이트 목적", max_length=200, required=False,
-        widget=forms.TextInput(attrs={"placeholder": "예: 작품 소개 및 제작 문의"}),
+        widget=forms.TextInput(attrs={"placeholder": "예: 서비스 소개 및 상담 문의"}),
     )
     headline = forms.CharField(
         label="메인 제목", max_length=100, required=False,
-        widget=forms.TextInput(attrs={"placeholder": "예: 색과 형태로 만드는 이야기"}),
+        widget=forms.TextInput(attrs={"placeholder": "첫 화면에 표시할 제목"}),
     )
     description = forms.CharField(
         label="소개글", max_length=600, required=False,
@@ -21,7 +21,7 @@ class HostingRequestForm(forms.ModelForm):
     )
     body = forms.CharField(
         label="내용", max_length=5000, required=False,
-        widget=forms.Textarea(attrs={"rows": 7, "placeholder": "주요 작품, 작업 과정, 의뢰 방법 등을 자유롭게 작성하세요."}),
+        widget=forms.Textarea(attrs={"rows": 7, "placeholder": "서비스, 이용 방법, 운영 시간 등 페이지에 담을 내용을 작성하세요."}),
     )
     phone = forms.RegexField(
         label="연락처", required=False, max_length=30,
@@ -31,11 +31,11 @@ class HostingRequestForm(forms.ModelForm):
     )
     style = forms.CharField(
         label="디자인 스타일", required=False, max_length=100,
-        widget=forms.TextInput(attrs={"list": "style-presets", "placeholder": "스타일을 선택하거나 직접 입력하세요."}),
+        widget=forms.TextInput(attrs={"list": "style-presets", "placeholder": "선택 또는 직접 입력"}),
     )
     instructions = forms.CharField(
         label="추가 요청", required=False, max_length=1000,
-        widget=forms.Textarea(attrs={"rows": 3, "placeholder": "예: 첫 화면 오른쪽에 대표 이미지를 크게 배치해 주세요."}),
+        widget=forms.Textarea(attrs={"rows": 3, "placeholder": "예: 연락처를 페이지 하단에 표시해 주세요."}),
     )
     image_file = forms.FileField(
         label="이미지 파일", required=False,
@@ -99,9 +99,9 @@ class HostingRequestForm(forms.ModelForm):
         ]
         widgets = {
             "site_type": forms.RadioSelect(),
-            "service_name": forms.TextInput(attrs={"placeholder": "예: 모루 스튜디오"}),
+            "service_name": forms.TextInput(attrs={"placeholder": "예: 회사 소개 사이트"}),
             "subdomain": forms.TextInput(attrs={
-                "placeholder": "moru", "autocomplete": "off",
+                "placeholder": "예: my-site", "autocomplete": "off",
                 "autocapitalize": "none", "spellcheck": "false",
             }),
             "primary_color": forms.TextInput(attrs={"pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false"}),

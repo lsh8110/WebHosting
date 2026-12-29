@@ -7,7 +7,7 @@
 {% endblock %}
 {% block content %}
 <section class="shell page-section">
-  <div class="page-heading"><h1>웹 호스팅 요청</h1><p>사이트를 만드는 방식을 선택하고 프로젝트 정보를 입력하세요.</p></div>
+  <div class="page-heading"><h1>웹 호스팅 요청</h1><p>AI 제작 또는 Grav를 선택하세요. 웹 서버는 Nginx로 제공됩니다.</p></div>
   <form class="request-layout site-editor" method="post" enctype="multipart/form-data" id="hosting-request-form">
     <div class="surface project-form">
       {% csrf_token %}
@@ -111,44 +111,10 @@
             {{ form.instructions }}{{ form.instructions.errors }}
           </div>
         </fieldset>
-        <noscript><p class="field full">Grav를 선택하면 디자인과 본문 입력은 무시됩니다. 실시간 미리보기는 JavaScript를 켜면 사용할 수 있습니다.</p></noscript>
+        <p class="field full" id="grav-guide" hidden>Grav는 배포 후 관리자 화면에서 페이지와 테마를 편집할 수 있습니다.</p>
+        <noscript><p class="field full">Grav를 선택하면 프로젝트 이름과 희망 서브도메인만 저장됩니다.</p></noscript>
       </div>
     </div>
-    <aside class="request-side" id="site-preview">
-      <section class="preview-section" id="ai-preview" aria-labelledby="live-preview-heading">
-          <div class="live-preview-heading">
-            <div><h3 id="live-preview-heading">입력 미리보기</h3><p>작성한 글과 색상, 첨부 이미지를 확인하세요.</p></div>
-          </div>
-          <div class="live-preview" id="live-preview" data-template="ai" data-domain="{{ form.domain_suffix }}">
-            <div class="preview-browser">
-              <div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-              <span id="preview-address">myportfolio.{{ form.domain_suffix }}</span>
-            </div>
-            <div class="live-site">
-              <div class="live-site-nav">
-                <strong id="preview-site-name">나의 웹사이트</strong>
-              </div>
-              <div class="live-site-hero">
-                <h4 id="preview-title">환영합니다</h4>
-                <p id="preview-description">나만의 이야기를 담은 웹사이트입니다.</p>
-              </div>
-              <img class="preview-image" id="preview-image" alt="첨부 이미지" hidden>
-              <p class="preview-text" id="preview-body" hidden></p>
-              <div class="live-site-contact" id="preview-contact" hidden>연락처 <span id="preview-phone"></span></div>
-            </div>
-          </div>
-          <small>입력 내용의 예시 화면입니다. AI 제작 결과는 달라질 수 있습니다.</small>
-      </section>
-      <article class="surface support" id="grav-guide" hidden>
-        <h2>Grav로 시작하기</h2>
-        <p>Grav는 Nginx로 제공됩니다. 배포 후 사이트의 <code>/admin</code>에서 페이지를 작성하고 테마를 변경하세요.</p>
-        <p>초기 관리자 계정 설정은 배포 담당자와 확인해 주세요.</p>
-      </article>
-      <article class="surface support">
-        <h3>지원 범위</h3>
-        <p>Nginx와 고정 사양 LXC, 전용 서브도메인을 제공합니다. 실제 배포와 도메인 발급은 내부 처리 서버에서 진행합니다.</p>
-      </article>
-    </aside>
     <div class="form-actions">
       <small>접수 후 진행 상황 페이지에서 확인할 수 있어요.</small>
       <button class="button" type="submit">호스팅 요청 제출 →</button>

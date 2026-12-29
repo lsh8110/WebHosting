@@ -2,7 +2,6 @@
 {% load static %}
 {% block title %}호스팅 진행 상황 | Taecho Village{% endblock %}
 {% block head %}
-<link href="{% static 'hosting/request.css' %}" rel="stylesheet">
 <link href="{% static 'hosting/status.css' %}" rel="stylesheet">
 <script src="{% static 'hosting/status.js' %}" defer></script>
 {% endblock %}
@@ -34,7 +33,7 @@
     <aside class="status-aside">
       <article class="domain-card"><div class="domain-top"><h2>결과 도메인</h2><span class="status-badge {{ progress.status }}" id="domain-status">{{ progress.status_label }}</span></div>
         <div class="domain-value" id="published-domain">{% if progress.domain %}{{ progress.domain }}{% elif progress.status == 'completed' %}도메인 정보 확인 중{% elif progress.status == 'failed' %}도메인 미발급{% else %}도메인 발급 대기 중{% endif %}</div>
-        <div class="domain-actions" id="domain-actions" {% if not progress.domain %}hidden{% endif %}><a class="button lavender" id="open-domain" {% if progress.domain_url %}href="{{ progress.domain_url }}"{% endif %} target="_blank" rel="noopener noreferrer">사이트 열기 ↗</a><button class="button domain-copy" type="button" id="copy-domain">주소 복사</button></div>
+        <div class="domain-actions" id="domain-actions" {% if not progress.domain %}hidden{% endif %}><a class="button soft" id="open-domain" {% if progress.domain_url %}href="{{ progress.domain_url }}"{% endif %} target="_blank" rel="noopener noreferrer">사이트 열기 ↗</a><button class="button domain-copy" type="button" id="copy-domain">주소 복사</button></div>
         <p id="domain-help" {% if progress.domain %}hidden{% endif %}>배포 완료 후 접속 주소를 확인할 수 있어요.</p>
         <p id="copy-feedback" class="copy-feedback" role="status"></p>
       </article>
@@ -47,41 +46,34 @@
           <dt>서브도메인</dt><dd>{{ hosting_request.subdomain }}</dd>
           <dt>사이트 유형</dt><dd>{{ hosting_request.get_site_type_display }}</dd>
           <dt>웹 서버</dt><dd>{{ hosting_request.web_server|capfirst }}</dd>
-          {% if preview %}
-          {% if hosting_request.site_type == "ai" %}
-          <dt>사이트 목적</dt><dd>{{ hosting_request.ai_options.purpose }}</dd>
-          {% if hosting_request.ai_options.style %}<dt>디자인 스타일</dt><dd>{{ hosting_request.ai_options.style }}</dd>{% endif %}
-          {% if hosting_request.ai_options.instructions %}<dt>추가 요청</dt><dd>{{ hosting_request.ai_options.instructions|linebreaksbr }}</dd>{% endif %}
-          {% else %}
-          <dt>디자인</dt><dd>{% if preview.template == "blog" %}블로그형{% else %}{{ hosting_request.get_template_id_display }}{% endif %}</dd>
-          {% endif %}
-          <dt>메인 색상</dt><dd class="detail-color"><span style="background:{{ preview.primary }}" aria-hidden="true"></span>{{ preview.primary }}</dd>
-          <dt>보조 색상</dt><dd class="detail-color"><span style="background:{{ preview.secondary }}" aria-hidden="true"></span>{{ preview.secondary }}</dd>
-          <dt>배경 색상</dt><dd class="detail-color"><span style="background:{{ preview.background }}" aria-hidden="true"></span>{{ preview.background }}</dd>
-          {% if preview.phone %}<dt>연락처</dt><dd>{{ preview.phone }}</dd>{% endif %}
+          {% if hosting_request.site_type != "grav" %}
+            {% if hosting_request.site_type == "ai" %}
+              <dt>사이트 목적</dt><dd>{{ hosting_request.ai_options.purpose }}</dd>
+              {% if hosting_request.ai_options.style %}<dt>디자인 스타일</dt><dd>{{ hosting_request.ai_options.style }}</dd>{% endif %}
+              {% if hosting_request.ai_options.instructions %}<dt>추가 요청</dt><dd>{{ hosting_request.ai_options.instructions|linebreaksbr }}</dd>{% endif %}
+            {% else %}
+              <dt>디자인</dt><dd>{% if hosting_request.template_id == "blog" %}블로그형{% else %}{{ hosting_request.get_template_id_display }}{% endif %}</dd>
+            {% endif %}
+            <dt>메인 색상</dt><dd class="detail-color"><span style="background:{{ hosting_request.primary_color }}" aria-hidden="true"></span>{{ hosting_request.primary_color }}</dd>
+            <dt>보조 색상</dt><dd class="detail-color"><span style="background:{{ hosting_request.secondary_color }}" aria-hidden="true"></span>{{ hosting_request.secondary_color }}</dd>
+            <dt>배경 색상</dt><dd class="detail-color"><span style="background:{{ hosting_request.background_color }}" aria-hidden="true"></span>{{ hosting_request.background_color }}</dd>
+            {% if hosting_request.content.phone %}<dt>연락처</dt><dd>{{ hosting_request.content.phone }}</dd>{% endif %}
           {% endif %}
         </dl>
       </article>
-      {% if preview %}
-      <article class="surface saved-preview"><h3>신청 내용 미리보기</h3><p>신청할 때 입력한 내용과 색상입니다.</p>
-        <div class="live-preview" data-template="{{ preview.template }}" style="--site-primary:{{ preview.primary }};--site-secondary:{{ preview.secondary }};--on-primary:{{ preview.on_primary }};--on-secondary:{{ preview.on_secondary }};--site-background:{{ preview.background }};--on-background:{{ preview.on_background }}">
-          <div class="preview-browser"><div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div><span>{{ hosting_request.subdomain }}</span></div>
-          <div class="live-site">
-            <div class="live-site-nav"><strong>{{ hosting_request.service_name }}</strong></div>
-            <div class="live-site-hero"><h4>{{ preview.title }}</h4><p>{{ preview.description }}</p></div>
-            {% if hosting_request.site_type == "ai" %}
-            {% if has_image %}<img class="preview-image" src="{% url 'hosting:image' hosting_request.id %}" alt="첨부 이미지">{% endif %}
-            <p class="preview-text">{{ preview.body }}</p>
-            {% else %}
-            <div class="live-site-body">{% for card in preview.sections %}<div class="live-body-card"><div class="sample-art" aria-hidden="true"></div><strong>{{ card.title }}</strong><p class="section-body">{{ card.body }}</p></div>{% endfor %}</div>
-            {% endif %}
-            {% if preview.phone %}<div class="live-site-contact">연락처 {{ preview.phone }}</div>{% endif %}
-          </div>
-        </div>
-        <small>신청한 디자인과 콘텐츠를 기준으로 표시한 예시입니다.</small>
+      {% if hosting_request.site_type != "grav" %}
+      <article class="surface request-content">
+        <h3>신청 내용</h3>
+        {% if hosting_request.content.headline %}<h4>메인 제목</h4><p>{{ hosting_request.content.headline }}</p>{% endif %}
+        {% if hosting_request.content.description %}<h4>소개글</h4><p>{{ hosting_request.content.description }}</p>{% endif %}
+        {% if hosting_request.content.body %}<h4>내용</h4><p>{{ hosting_request.content.body }}</p>{% endif %}
+        {% for section in hosting_request.content.sections %}
+        <h4>{{ section.title }}</h4><p>{{ section.body }}</p>
+        {% endfor %}
+        {% if has_image %}<a class="back-link" href="{% url 'hosting:image' hosting_request.id %}" download>첨부 이미지 다운로드</a>{% endif %}
       </article>
       {% else %}
-      <article class="surface saved-preview">
+      <article class="surface request-content">
         <h3>Grav 사이트 관리</h3>
         <p>사이트가 준비되면 Grav 관리자 화면에서 페이지와 테마를 편집할 수 있습니다.</p>
         <a id="grav-admin-link" class="back-link" {% if progress.domain_url %}href="{{ progress.domain_url }}/admin"{% else %}hidden{% endif %} rel="noopener noreferrer" target="_blank">Grav 관리자 화면 열기 ↗</a>

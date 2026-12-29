@@ -9,7 +9,7 @@ from django.views.decorators.http import require_GET
 
 from .forms import HostingRequestForm
 from .models import HostingRequest, RequestImage
-from .progress import FILTERS, design_preview, filter_key, filter_requests, history_item, status_snapshot
+from .progress import FILTERS, filter_key, filter_requests, history_item, status_snapshot
 from .services import send_hosting_request
 
 
@@ -46,6 +46,8 @@ def hosting_request(request):
 def request_image(request, request_id):
     image = get_object_or_404(RequestImage, request_id=request_id, request__user=request.user)
     response = HttpResponse(image.data, content_type=image.media_type)
+    extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[image.media_type]
+    response["Content-Disposition"] = f'attachment; filename="image.{extension}"'
     response["Content-Security-Policy"] = "default-src 'none'; sandbox"
     response["X-Content-Type-Options"] = "nosniff"
     return response
@@ -57,7 +59,6 @@ def hosting_status(request, request_id):
     return render(request, "hosting/status.html", {
         "hosting_request": hosting,
         "progress": status_snapshot(hosting),
-        "preview": design_preview(hosting),
         "has_image": hosting.site_type == "ai" and RequestImage.objects.filter(request=hosting).exists(),
     })
 

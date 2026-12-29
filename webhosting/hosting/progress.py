@@ -41,19 +41,7 @@ FILTER_STATES = {
     "failed": ("failed",),
 }
 
-# 메인 색상, 보조 색상 RGB값
-COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
 DOMAIN_PATTERN = re.compile(r"(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?")
-
-# 디자인 종류에 따른 출력 메시지
-DESIGN_CONTENT = {
-    "basic": ("WELCOME", "환영합니다", "나만의 이야기를 담은 웹사이트입니다.", "자세히 보기 →", ("소개", "서비스", "연락처")),
-    "business": ("BUSINESS", "믿을 수 있는 비즈니스 파트너", "회사와 서비스를 소개하고 새로운 고객을 만나세요.", "서비스 알아보기 →", ("회사 소개", "서비스 안내", "고객 문의")),
-    "portfolio": ("SELECTED WORKS", "나의 작업을 소개합니다", "나만의 작품과 프로젝트를 한곳에서 만나보세요.", "작품 둘러보기 →", ("프로젝트 01", "프로젝트 02", "프로젝트 03")),
-}
-
-# 이전 신청 상세에서만 블로그형을 표시한다.
-LEGACY_BLOG = ("JOURNAL", "일상과 새로운 이야기", "생각을 기록하고 관심 있는 이야기를 공유하세요.", "최근 글 보기 →", ("첫 번째 이야기", "두 번째 이야기", "세 번째 이야기"))
 
 # Django 기준 시간대로 변환 후 'YYYY.mm.dd HH:MM' 형식 반환
 def format_time(value):
@@ -121,44 +109,4 @@ def history_item(hosting):
         "status_label": hosting.get_status_display(),
         "progress": completed_step_count(hosting) * 25,
         "url": reverse("hosting:status", kwargs={"request_id": hosting.id}),
-    }
-
-
-def valid_color(value, fallback):
-    return value.upper() if COLOR_PATTERN.fullmatch(value or "") else fallback
-
-
-def contrast_color(value):
-    rgb = [int(value[index:index + 2], 16) / 255 for index in (1, 3, 5)]
-    linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
-    luminance = sum(weight * component for weight, component in zip((0.2126, 0.7152, 0.0722), linear))
-    return "#171321" if luminance > 0.179 else "#ffffff"
-
-
-# 디자인 템플릿 미리보기
-def design_preview(hosting):
-    if hosting.site_type == "grav":
-        return None
-    template = hosting.template_id
-    if hosting.site_type == "ai":
-        template = "ai"
-        category, title, description, action, cards = "", "", "", "", ()
-    elif template == "blog":
-        category, title, description, action, cards = LEGACY_BLOG
-    else:
-        template = template if template in DESIGN_CONTENT else "basic"
-        category, title, description, action, cards = DESIGN_CONTENT[template]
-    content = hosting.content or {}
-    sections = content.get("sections", [{"title": card, "body": ""} for card in cards])
-    primary = valid_color(hosting.primary_color, "#2563EB")
-    secondary = valid_color(hosting.secondary_color, "#F1F5F9")
-    background = valid_color(hosting.background_color, "#FFFFFF")
-    return {
-        "template": template, "category": category, "title": content.get("headline", title),
-        "description": content.get("description", description), "action": action, "sections": sections,
-        "primary": primary, "secondary": secondary,
-        "background": background, "on_background": contrast_color(background),
-        "phone": content.get("phone", ""),
-        "body": content.get("body", ""),
-        "on_primary": contrast_color(primary), "on_secondary": contrast_color(secondary),
     }
