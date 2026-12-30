@@ -9,6 +9,7 @@ class HostingRequest(models.Model):
     site_type = models.CharField(max_length=12, choices=SITE_TYPES, default="ai")
     content = models.JSONField(default=dict, blank=True)
     ai_options = models.JSONField(default=dict, blank=True)
+    grav_admin_id = models.CharField(max_length=16, blank=True, default="")
 
     request_id = models.UUIDField(primary_key=True, editable=False)
     service_name = models.CharField(max_length=100)

@@ -12,6 +12,7 @@ class HostingRequest(models.Model):
     site_type = models.CharField(max_length=12, choices=SITE_TYPES, default="ai")
     content = models.JSONField(default=dict, blank=True)
     ai_options = models.JSONField(default=dict, blank=True)
+    grav_admin_id = models.CharField(max_length=16, blank=True, default="")
 
     # 기존 신청의 표시 이름을 보존한다.
     TEMPLATES = [

@@ -38,8 +38,12 @@ class HostingRequestSerializer(StrictSerializer):
     request_id = serializers.UUIDField()
     service_name = PlainText(max_length=100)
     subdomain = serializers.RegexField(
-        regex=r"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z",
-        min_length=3, max_length=63, trim_whitespace=False,
+        regex=r"\A[a-z0-9][a-z0-9-]{1,30}[a-z0-9]\Z",
+        min_length=3, max_length=32, trim_whitespace=False,
+    )
+    grav_admin_id = serializers.RegexField(
+        regex=r"\A[a-z0-9][a-z0-9_-]{2,15}\Z",
+        min_length=3, max_length=16, trim_whitespace=False, required=False,
     )
     site_type = serializers.ChoiceField(
         choices=[choice for choice in HostingRequest.SITE_TYPES if choice[0] != "template"]
@@ -62,6 +66,7 @@ class HostingRequestSerializer(StrictSerializer):
     def validate(self, data):
         colors = ("primary_color", "secondary_color", "background_color")
         if data["site_type"] == "grav":
+            data.setdefault("grav_admin_id", "admin")
             if (
                 data["template_id"] or data["content"] or data["ai_options"]
                 or data["image_id"] or any(data[key] for key in colors)
@@ -69,6 +74,8 @@ class HostingRequestSerializer(StrictSerializer):
                 raise serializers.ValidationError("Grav에는 AI 제작 설정을 사용할 수 없습니다.")
             return data
 
+        if "grav_admin_id" in self.initial_data:
+            raise serializers.ValidationError({"grav_admin_id": "Grav 신청에만 사용할 수 있습니다."})
         if "template_id" in self.initial_data:
             raise serializers.ValidationError("AI 제작에는 지정 템플릿을 사용할 수 없습니다.")
         if not all(data[key] for key in colors):

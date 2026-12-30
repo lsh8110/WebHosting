@@ -8,13 +8,24 @@ from .models import HostingRequest
 
 class HostingRequestForm(forms.ModelForm):
     subdomain = forms.CharField(
-        label="희망 서브도메인", min_length=3, max_length=63, strip=False,
+        label="희망 서브도메인", min_length=3, max_length=32, strip=False,
         error_messages={"min_length": "서브도메인은 3자 이상 입력해 주세요."},
         widget=forms.TextInput(attrs={
             "placeholder": "예: my-site", "autocomplete": "off",
             "autocapitalize": "none", "spellcheck": "false",
-            "pattern": r"[a-z0-9][a-z0-9\-]{1,61}[a-z0-9]",
-            "title": "3~63자로 입력해 주세요. 처음과 끝은 영문 소문자 또는 숫자여야 하고 중간에는 하이픈을 쓸 수 있습니다.",
+            "pattern": r"[a-z0-9][a-z0-9\-]{1,30}[a-z0-9]",
+            "title": "3~32자로 입력해 주세요. 처음과 끝은 영문 소문자 또는 숫자여야 하고 중간에는 하이픈을 쓸 수 있습니다.",
+        }),
+    )
+    grav_admin_id = forms.RegexField(
+        label="관리자 아이디", min_length=3, max_length=16, strip=False,
+        regex=r"\A[a-z0-9][a-z0-9_-]{2,15}\Z",
+        error_messages={"invalid": "영문 소문자 또는 숫자로 시작하고 소문자, 숫자, 하이픈, 밑줄만 사용해 주세요."},
+        widget=forms.TextInput(attrs={
+            "placeholder": "예: myblog-admin", "autocomplete": "off",
+            "autocapitalize": "none", "spellcheck": "false",
+            "pattern": r"[a-z0-9][a-z0-9_\-]{2,15}",
+            "title": "3~16자로 입력해 주세요. 영문 소문자 또는 숫자로 시작하고 하이픈, 밑줄도 사용할 수 있습니다.",
         }),
     )
     purpose = forms.CharField(
@@ -71,8 +82,16 @@ class HostingRequestForm(forms.ModelForm):
         if self.domain_is_example:
             self.domain_suffix = "example.com"
 
-        if self.is_bound and self.data.get("site_type") == "grav":
-            for key in self.fields.keys() - {"site_type", "service_name", "subdomain"}:
+        site_type = self.data.get("site_type") if self.is_bound else self.initial.get("site_type")
+        grav = site_type == "grav"
+        self.fields["grav_admin_id"].disabled = not grav
+        self.fields["grav_admin_id"].required = grav
+        if self.is_bound and grav:
+            if "grav_admin_id" not in self.data:
+                # 구형 신청서에는 관리자 아이디 입력란이 없었다.
+                self.data = self.data.copy()
+                self.data["grav_admin_id"] = "admin"
+            for key in self.fields.keys() - {"site_type", "service_name", "subdomain", "grav_admin_id"}:
                 self.fields[key].disabled = True
                 self.initial[key] = None if key == "image_file" else ""
 
@@ -114,7 +133,7 @@ class HostingRequestForm(forms.ModelForm):
             "title": "#으로 시작하는 16진수 6자리를 입력해 주세요. 예시 #00580A",
         }
         fields = [
-            "site_type", "service_name", "subdomain",
+            "site_type", "service_name", "subdomain", "grav_admin_id",
             "primary_color", "secondary_color", "background_color",
         ]
         widgets = {

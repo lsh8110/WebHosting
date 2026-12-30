@@ -4,6 +4,8 @@
   const form = document.getElementById("hosting-request-form");
   if (!form) return;
   const settings = document.getElementById("ai-settings");
+  const gravSettings = document.getElementById("grav-settings");
+  const gravId = form.elements.grav_admin_id;
   const gravGuide = document.getElementById("grav-guide");
   const image = form.elements.image_file;
 
@@ -67,6 +69,9 @@
     settings.hidden = grav;
     settings.disabled = grav;
     gravGuide.hidden = !grav;
+    gravSettings.hidden = !grav;
+    gravId.disabled = !grav;
+    gravId.required = grav;
     for (const name of ["purpose", "headline", "description", "body", "primary_color", "secondary_color", "background_color"]) {
       form.elements[name].required = !grav;
     }

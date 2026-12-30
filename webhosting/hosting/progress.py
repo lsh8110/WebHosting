@@ -130,6 +130,7 @@ def history_item(hosting):
         "id": str(hosting.id),
         "name": hosting.service_name,
         "subdomain": hosting.subdomain,
+        "grav_admin_id": (hosting.grav_admin_id or "admin") if hosting.site_type == "grav" else "",
         "created_at": format_time(hosting.created_at),
         "status": hosting.status,
         "status_label": label,

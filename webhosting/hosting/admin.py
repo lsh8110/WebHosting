@@ -32,6 +32,7 @@ class HostingRequestAdmin(admin.ModelAdmin):
     readonly_fields = (
         "id",
         "site_type",
+        "grav_admin_id",
         "web_server",
         "template_id",
         "content",

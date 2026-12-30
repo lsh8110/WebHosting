@@ -2,8 +2,11 @@
 {% load static %}
 {% block title %}호스팅 진행 상황 | Taecho Village{% endblock %}
 {% block head %}
-<link href="{% static 'hosting/status.css' %}?v=4" rel="stylesheet">
-<script src="{% static 'hosting/status.js' %}?v=5" defer></script>
+<link href="{% static 'hosting/status.css' %}?v=5" rel="stylesheet">
+<script src="{% static 'hosting/status.js' %}?v=6" defer></script>
+{% if hosting_request.site_type == "grav" %}
+<script src="{% static 'hosting/grav-login.js' %}" defer></script>
+{% endif %}
 {% endblock %}
 {% block content %}
 <section class="shell page-section" id="hosting-status-page" data-api="{% url 'hosting:status_data' hosting_request.id %}">
@@ -70,6 +73,9 @@
           <dt>프로젝트</dt><dd>{{ hosting_request.service_name }}</dd>
           <dt>서브도메인</dt><dd>{{ hosting_request.subdomain }}</dd>
           <dt>사이트 유형</dt><dd>{{ hosting_request.get_site_type_display }}</dd>
+          {% if hosting_request.site_type == "grav" %}
+            <dt>관리자 아이디</dt><dd>{{ hosting_request.grav_admin_id|default:"admin" }}</dd>
+          {% endif %}
           <dt>웹 서버</dt><dd>{{ hosting_request.web_server|capfirst }}</dd>
           {% if hosting_request.site_type != "grav" %}
             {% if hosting_request.site_type == "ai" %}
@@ -100,8 +106,31 @@
       {% else %}
       <article class="surface request-content" id="grav-management" {% if progress.deletion_active %}hidden{% endif %}>
         <h3>Grav 사이트 관리</h3>
-        <p>사이트가 준비되면 Grav 관리자 화면에서 페이지와 테마를 편집할 수 있습니다.</p>
-        <a id="grav-admin-link" class="back-link" {% if progress.domain_url %}href="{{ progress.domain_url }}/admin"{% else %}hidden{% endif %} rel="noopener noreferrer" target="_blank">Grav 관리자 화면 열기 ↗</a>
+        <p id="grav-waiting" {% if progress.status == 'completed' %}hidden{% endif %}>사이트 생성이 완료되면 관리자 비밀번호를 확인할 수 있습니다.</p>
+        <div id="grav-login" {% if progress.status != 'completed' %}hidden{% endif %}>
+          <p>사이트가 완성됐어요.</p>
+          <a id="grav-admin-link" class="back-link" {% if progress.domain_url %}href="{{ progress.domain_url }}/admin"{% else %}hidden{% endif %} rel="noopener noreferrer" target="_blank">Grav 관리자 화면 열기 ↗</a>
+          <form id="grav-reveal" method="post" action="{% url 'hosting:grav_login' hosting_request.id %}">
+            {% csrf_token %}
+            <button class="button small" type="submit">비밀번호 확인</button>
+          </form>
+          <div id="grav-credentials" hidden>
+            <h4>관리 주소</h4>
+            <a id="grav-login-url" rel="noopener noreferrer" target="_blank"></a>
+            <h4>관리자 아이디</h4><p id="grav-username"></p>
+            <h4>비밀번호</h4>
+            <div class="grav-password-row">
+              <code id="grav-password"></code>
+              <button class="button secondary small" type="button" id="grav-copy">복사</button>
+            </div>
+            <p>지금 비밀번호를 저장하고, 처음 로그인한 뒤 새 비밀번호로 바꿔 주세요. <strong>저장했어요</strong>를 누르면 다시 볼 수 없습니다.</p>
+            <form id="grav-confirm" method="post" action="{% url 'hosting:grav_login_confirm' hosting_request.id %}">
+              {% csrf_token %}
+              <button class="button small" type="submit">저장했어요</button>
+            </form>
+          </div>
+          <p id="grav-message" role="status" aria-live="polite"></p>
+        </div>
       </article>
       {% endif %}
     </aside>

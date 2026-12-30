@@ -1,7 +1,8 @@
 from datetime import datetime, timezone as datetime_timezone
 from io import BytesIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+import requests
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -19,11 +20,11 @@ class HostingRequestValidationTests(TestCase):
     def setUp(self):
         self.client.force_login(get_user_model().objects.create_user(username="applicant"))
         self.url = reverse("hosting:request")
-        self.data = {"site_type": "grav", "service_name": "테스트", "subdomain": "abc"}
+        self.data = {"site_type": "grav", "service_name": "테스트", "subdomain": "abc", "grav_admin_id": "abc-admin"}
 
     @patch("hosting.views.send_hosting_request")
     def test_invalid_subdomains_are_neither_saved_nor_sent(self, send):
-        for name in ("a", "ab", "-ab", "ab-", "ABC", "a.b", "a" * 64):
+        for name in ("a", "ab", "-ab", "ab-", "ABC", "a.b", "a" * 33):
             with self.subTest(name=name):
                 response = self.client.post(self.url, {**self.data, "subdomain": name})
                 self.assertIn("subdomain", response.context["form"].errors)
@@ -32,10 +33,16 @@ class HostingRequestValidationTests(TestCase):
 
     @patch("hosting.views.send_hosting_request")
     def test_valid_subdomain_boundaries(self, send):
-        for name in ("a-b", "a" * 63):
+        for name in ("a-b", "a" * 32):
             response = self.client.post(self.url, {**self.data, "subdomain": name})
             self.assertEqual(response.status_code, 302)
         self.assertEqual(send.call_count, 2)
+
+    @patch("hosting.views.send_hosting_request")
+    def test_legacy_grav_submission_uses_admin(self, send):
+        self.data.pop("grav_admin_id")
+        self.assertEqual(self.client.post(self.url, self.data).status_code, 302)
+        self.assertEqual(HostingRequest.objects.get().grav_admin_id, "admin")
 
     @patch("hosting.views.send_hosting_request")
     def test_invalid_ai_fields_block_submission(self, send):
@@ -57,9 +64,130 @@ class HostingRequestValidationTests(TestCase):
     def test_form_shows_limits(self):
         response = self.client.get(self.url)
         self.assertContains(response, 'minlength="3"')
-        self.assertContains(response, "3~63자")
+        self.assertContains(response, "3~32자")
+        self.assertContains(response, "3~16자")
         self.assertContains(response, "최대 5000자")
         self.assertContains(response, "#과 16진수 6자리", count=3)
+
+
+    @patch("hosting.views.send_hosting_request")
+    def test_invalid_grav_admin_ids_are_rejected(self, send):
+        for name in ("", "ab", "-admin", "_admin", "Admin", "abc.def", "a" * 17, " abc"):
+            with self.subTest(name=name):
+                response = self.client.post(self.url, {**self.data, "grav_admin_id": name})
+                self.assertIn("grav_admin_id", response.context["form"].errors)
+        self.assertFalse(HostingRequest.objects.exists())
+        send.assert_not_called()
+
+    @patch.dict("os.environ", INTERNAL_API_URL="https://internal/api/hosting/requests/", INTERNAL_API_TOKEN="test-only")
+    @patch("hosting.services.requests.post")
+    def test_only_grav_sends_and_saves_admin_id(self, post):
+        post.return_value.status_code = 201
+        self.assertEqual(self.client.post(self.url, self.data).status_code, 302)
+        self.assertEqual(post.call_args.kwargs["json"]["grav_admin_id"], "abc-admin")
+        self.assertEqual(HostingRequest.objects.get(subdomain="abc").grav_admin_id, "abc-admin")
+        ai = {
+            **self.data, "site_type": "ai", "subdomain": "ai-test", "purpose": "소개", "headline": "제목",
+            "description": "소개글", "body": "본문", "primary_color": "#00580A",
+            "secondary_color": "#F1F5F9", "background_color": "#FFFFFF",
+        }
+        self.assertEqual(self.client.post(self.url, ai).status_code, 302)
+        self.assertNotIn("grav_admin_id", post.call_args.kwargs["json"])
+        self.assertEqual(HostingRequest.objects.get(subdomain="ai-test").grav_admin_id, "")
+
+
+@patch.dict("os.environ", INTERNAL_API_URL="https://internal/api/hosting/requests/", INTERNAL_API_TOKEN="test-only")
+class GravLoginTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user(username="owner")
+        self.hosting = HostingRequest.objects.create(
+            user=user, site_type="grav", service_name="테스트", subdomain="myblog", grav_admin_id="myblog-admin",
+            domain="myblog.taecho.kro.kr", status="completed",
+        )
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.force_login(user)
+        self.status_url = reverse("hosting:status", args=[self.hosting.id])
+        self.reveal = reverse("hosting:grav_login", args=[self.hosting.id])
+        self.confirm = reverse("hosting:grav_login_confirm", args=[self.hosting.id])
+        self.csrf = self.client.get(self.status_url).cookies["csrftoken"].value
+        self.api_url = f"https://internal/api/hosting/requests/{self.hosting.id}/grav-login/"
+        self.credentials = {
+            "request_id": str(self.hosting.id), "login_url": "https://myblog.taecho.kro.kr/admin",
+            "username": "myblog-admin", "password": "test-only-password",
+        }
+
+    def submit(self, url):
+        return self.client.post(url, HTTP_X_CSRFTOKEN=self.csrf)
+
+    @patch("hosting.services.requests.request")
+    def test_credential_actions_require_owner_csrf_and_completed_grav(self, api):
+        for url in (self.reveal, self.confirm):
+            self.assertEqual(self.client.get(url).status_code, 405)
+            self.assertEqual(self.client.post(url).status_code, 403)
+            self.assertEqual(Client().post(url).status_code, 302)
+        self.hosting.status = "creating"
+        self.hosting.save()
+        self.assertEqual(self.submit(self.reveal).status_code, 409)
+        self.assertEqual(self.submit(self.confirm).status_code, 409)
+        self.hosting.status = "completed"
+        self.hosting.site_type = "ai"
+        self.hosting.save()
+        self.assertEqual(self.submit(self.reveal).status_code, 404)
+        self.hosting.site_type = "grav"
+        self.hosting.save()
+        self.client.force_login(get_user_model().objects.create_user(username="other"))
+        for url in (self.reveal, self.confirm):
+            self.assertEqual(self.submit(url).status_code, 404)
+        api.assert_not_called()
+
+    @patch("hosting.services.requests.request")
+    def test_one_time_credentials_are_only_fetched_on_explicit_post(self, api):
+        api.return_value = Mock(status_code=200)
+        api.return_value.json.return_value = self.credentials
+        for url in (self.status_url, reverse("hosting:history"), reverse("hosting:history_data")):
+            response = self.client.get(url)
+            self.assertContains(response, "myblog-admin")
+            self.assertNotContains(response, self.credentials["password"])
+        snapshot = self.client.get(reverse("hosting:status_data", args=[self.hosting.id]))
+        self.assertNotContains(snapshot, self.credentials["password"])
+        self.assertNotIn("password", snapshot.json())
+        api.assert_not_called()
+
+        response = self.submit(self.reveal)
+        self.assertEqual(response.json()["password"], self.credentials["password"])
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(set(response.json()), {"username", "login_url", "password"})
+        options = {"headers": {"Authorization": "Bearer test-only"}, "timeout": 5, "allow_redirects": False}
+        api.assert_called_once_with("GET", self.api_url, **options)
+        self.assertNotIn(self.credentials["password"], str(dict(self.client.session)))
+        self.assertNotIn(self.credentials["password"], str(HostingRequest.objects.values().get()))
+
+        api.return_value.json.return_value = {"request_id": str(self.hosting.id), "confirmed": True}
+        for _ in range(2):
+            result = self.submit(self.confirm)
+            self.assertEqual(result.json(), {"confirmed": True})
+            self.assertIn("no-store", result["Cache-Control"])
+            api.assert_called_with("DELETE", self.api_url, **options)
+        api.return_value.status_code = 410
+        self.assertEqual(self.submit(self.reveal).status_code, 410)
+
+    @patch("hosting.services.requests.request")
+    def test_errors_and_wrong_credentials_do_not_leak_passwords(self, api):
+        api.return_value.json.return_value = self.credentials
+        for status, expected in ((403, 503), (404, 503), (409, 409), (410, 410)):
+            api.return_value.status_code = status
+            response = self.submit(self.reveal)
+            self.assertEqual(response.status_code, expected)
+            self.assertIn("no-store", response["Cache-Control"])
+            self.assertNotIn("password", response.json())
+        api.return_value.status_code = 200
+        for field, value in (("login_url", "https://other.example/admin"), ("username", "other"), ("request_id", "bad")):
+            api.return_value.json.return_value = {**self.credentials, field: value}
+            response = self.submit(self.reveal)
+            self.assertEqual(response.status_code, 503)
+            self.assertNotIn("password", response.json())
+        api.side_effect = requests.Timeout()
+        self.assertEqual(self.submit(self.confirm).status_code, 503)
 
 
 class HostingProgressTests(TestCase):

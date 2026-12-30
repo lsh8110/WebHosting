@@ -5,8 +5,51 @@ import requests
 from django.conf import settings
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.views.decorators.debug import sensitive_variables
 
 from .models import HostingRequest
+from .progress import DOMAIN_PATTERN
+
+
+@sensitive_variables()
+def grav_login_request(hosting, *, confirm):
+    """인트라넷에서 일회성 로그인 정보를 읽거나 고객의 저장 확인을 전달한다."""
+    api_url = os.environ.get("INTERNAL_API_URL")
+    api_token = os.environ.get("INTERNAL_API_TOKEN")
+    if not api_url or not api_token:
+        return 503, {}
+
+    try:
+        response = requests.request(
+            "DELETE" if confirm else "GET",
+            f"{api_url.rstrip('/')}/{hosting.id}/grav-login/",
+            headers={"Authorization": f"Bearer {api_token}"},
+            timeout=5,
+            allow_redirects=False,
+        )
+        if response.status_code != 200:
+            return response.status_code, {}
+        data = response.json()
+    except (requests.RequestException, ValueError):
+        return 503, {}
+
+    if not isinstance(data, dict) or data.get("request_id") != str(hosting.id):
+        return 502, {}
+    if confirm:
+        return (200, {"confirmed": True}) if data.get("confirmed") is True else (502, {})
+
+    domain = hosting.domain.lower()
+    login_url = f"https://{domain}/admin"
+    username = hosting.grav_admin_id or "admin"
+    password = data.get("password")
+    if (
+        not DOMAIN_PATTERN.fullmatch(domain)
+        or data.get("login_url") != login_url
+        or data.get("username") != username
+        or not isinstance(password, str) or not password
+    ):
+        return 502, {}
+    return 200, {"login_url": login_url, "username": username, "password": password}
 
 
 def request_deletion(hosting):
@@ -69,6 +112,8 @@ def send_hosting_request(hosting, image=None):
         payload["image_id"] = str(image.id) if image else None
     else:
         payload["template_id"] = hosting.template_id
+        if hosting.site_type == "grav":
+            payload["grav_admin_id"] = hosting.grav_admin_id or "admin"
 
     # 파일은 JSON 메타데이터와 같은 요청에 포함해 별도 업로드가 남지 않도록 한다.
     body = {"json": payload}

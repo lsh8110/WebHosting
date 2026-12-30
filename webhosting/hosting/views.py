@@ -6,12 +6,14 @@ from django.db import IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_GET, require_POST
 
 from .forms import HostingRequestForm
 from .models import HostingRequest, RequestImage
 from .progress import FILTERS, filter_key, filter_requests, history_item, status_snapshot
-from .services import request_deletion, send_hosting_request
+from .services import grav_login_request, request_deletion, send_hosting_request
 
 
 def index(request):
@@ -80,6 +82,26 @@ def hosting_status(request, request_id):
         "progress": status_snapshot(hosting),
         "has_image": hosting.site_type == "ai" and RequestImage.objects.filter(request=hosting).exists(),
     })
+
+
+@never_cache
+@login_required
+@require_POST
+@csrf_protect
+@sensitive_variables()
+def grav_login(request, request_id, *, confirm=False):
+    hosting = get_object_or_404(HostingRequest, pk=request_id, user=request.user, site_type="grav")
+    if hosting.status != "completed":
+        return JsonResponse({"message": "사이트를 만드는 중입니다."}, status=409)
+
+    status, data = grav_login_request(hosting, confirm=confirm)
+    if status == 200:
+        return JsonResponse(data)
+    if status == 409:
+        return JsonResponse({"message": "사이트를 만드는 중입니다."}, status=409)
+    if status == 410:
+        return JsonResponse({"message": "이미 확인한 비밀번호입니다. 다시 볼 수 없습니다."}, status=410)
+    return JsonResponse({"message": "잠시 후 다시 시도해 주세요."}, status=503)
 
 
 @never_cache

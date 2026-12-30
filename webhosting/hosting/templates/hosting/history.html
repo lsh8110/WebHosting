@@ -3,7 +3,7 @@
 {% block title %}호스팅 진행 상황 | Taecho Village{% endblock %}
 {% block head %}
 <link href="{% static 'hosting/status.css' %}?v=4" rel="stylesheet">
-<script src="{% static 'hosting/status.js' %}?v=5" defer></script>
+<script src="{% static 'hosting/status.js' %}?v=6" defer></script>
 {% endblock %}
 {% block content %}
 <section class="shell page-section" id="hosting-history-page" data-api="{% url 'hosting:history_data' %}" data-filter="{{ selected_filter }}">
@@ -17,7 +17,7 @@
   <div class="surface history-list" id="history-list">
     {% for item in hosting_requests %}
     <a class="history-row" href="{{ item.url }}">
-      <div class="history-info"><strong>{{ item.name }}</strong><span>{{ item.subdomain }} · {{ item.created_at }}{% if item.deleted_at %} · 삭제 {{ item.deleted_at }}{% endif %}</span></div>
+      <div class="history-info"><strong>{{ item.name }}</strong><span>{{ item.subdomain }} · {{ item.created_at }}{% if item.grav_admin_id %} · 관리자 {{ item.grav_admin_id }}{% endif %}{% if item.deleted_at %} · 삭제 {{ item.deleted_at }}{% endif %}</span></div>
       <div class="history-progress" {% if item.deletion_active %}hidden{% endif %}><progress max="100" value="{{ item.progress }}" aria-label="{{ item.name }} 진행률"></progress><span>{{ item.progress }}%</span></div>
       <span class="status-badge {{ item.status }}">{{ item.status_label }}</span><span aria-hidden="true">→</span>
     </a>

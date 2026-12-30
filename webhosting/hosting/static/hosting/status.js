@@ -104,6 +104,13 @@
       const adminLink = byId("grav-admin-link");
       if (adminLink) {
         byId("grav-management").hidden = data.deletion_active;
+        const ready = data.status === "completed";
+        byId("grav-waiting").hidden = ready;
+        const login = byId("grav-login");
+        if (login.hidden !== !ready) {
+          login.hidden = !ready;
+          if (!ready) login.dispatchEvent(new Event("clear-credentials"));
+        }
         adminLink.hidden = !published;
         if (published) adminLink.href = data.domain_url + "/admin";
         else adminLink.removeAttribute("href");
@@ -160,8 +167,9 @@
         const row = byId("history-row-template").content.cloneNode(true);
         row.querySelector("a").href = item.url;
         setText(row.querySelector(".history-info strong"), item.name);
+        const adminId = item.grav_admin_id ? " · 관리자 " + item.grav_admin_id : "";
         const deletedTime = item.deleted_at ? " · 삭제 " + item.deleted_at : "";
-        setText(row.querySelector(".history-info span"), item.subdomain + " · " + item.created_at + deletedTime);
+        setText(row.querySelector(".history-info span"), item.subdomain + " · " + item.created_at + adminId + deletedTime);
         row.querySelector(".history-progress").hidden = item.deletion_active;
         const bar = row.querySelector("progress");
         bar.value = item.progress;
