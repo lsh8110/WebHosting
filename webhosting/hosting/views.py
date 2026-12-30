@@ -18,6 +18,11 @@ def index(request):
     return render(request, "hosting/index.html")
 
 
+@never_cache
+def page_not_found(request, exception):
+    return HttpResponse(status=404)
+
+
 @login_required
 def hosting_request(request):
     if request.method == "POST":

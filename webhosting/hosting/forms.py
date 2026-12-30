@@ -2,11 +2,20 @@ import os
 
 from django import forms
 
-from .images import IMAGE_EXTENSIONS, validate_image
+from .images import IMAGE_EXTENSIONS, MAX_BYTES, validate_image
 from .models import HostingRequest
 
 
 class HostingRequestForm(forms.ModelForm):
+    subdomain = forms.CharField(
+        label="희망 서브도메인", min_length=3, max_length=63, strip=False,
+        error_messages={"min_length": "서브도메인은 3자 이상 입력해 주세요."},
+        widget=forms.TextInput(attrs={
+            "placeholder": "예: my-site", "autocomplete": "off",
+            "autocapitalize": "none", "spellcheck": "false",
+            "pattern": r"[a-z0-9][a-z0-9\-]{1,61}[a-z0-9]",
+        }),
+    )
     purpose = forms.CharField(
         label="사이트 목적", max_length=200, required=False,
         widget=forms.TextInput(attrs={"placeholder": "예: 서비스 소개 및 상담 문의"}),
@@ -27,7 +36,10 @@ class HostingRequestForm(forms.ModelForm):
         label="연락처", required=False, max_length=30,
         regex=r"\A\+?[0-9() .-]*[0-9][0-9() .-]*\Z",
         error_messages={"invalid": "숫자와 전화번호 구분 기호를 사용해 주세요."},
-        widget=forms.TextInput(attrs={"type": "tel", "placeholder": "예: 02-123-4567"}),
+        widget=forms.TextInput(attrs={
+            "type": "tel", "placeholder": "예: 02-123-4567",
+            "pattern": r"\+?[0-9\(\) .\-]*[0-9][0-9\(\) .\-]*",
+        }),
     )
     style = forms.CharField(
         label="디자인 스타일", required=False, max_length=100,
@@ -39,7 +51,9 @@ class HostingRequestForm(forms.ModelForm):
     )
     image_file = forms.FileField(
         label="이미지 파일", required=False,
-        widget=forms.FileInput(attrs={"accept": ",".join(IMAGE_EXTENSIONS)}),
+        widget=forms.FileInput(attrs={
+            "accept": ",".join(IMAGE_EXTENSIONS), "data-max-bytes": MAX_BYTES,
+        }),
     )
 
     def __init__(self, *args, **kwargs):
@@ -100,16 +114,12 @@ class HostingRequestForm(forms.ModelForm):
         widgets = {
             "site_type": forms.RadioSelect(),
             "service_name": forms.TextInput(attrs={"placeholder": "예: 회사 소개 사이트"}),
-            "subdomain": forms.TextInput(attrs={
-                "placeholder": "예: my-site", "autocomplete": "off",
-                "autocapitalize": "none", "spellcheck": "false",
-            }),
             "primary_color": forms.TextInput(attrs={"pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false"}),
             "secondary_color": forms.TextInput(attrs={"pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false"}),
             "background_color": forms.TextInput(attrs={"pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false"}),
         }
         labels = {
             "site_type": "사이트 유형", "service_name": "프로젝트 이름",
-            "subdomain": "희망 서브도메인", "primary_color": "메인 색상",
+            "primary_color": "메인 색상",
             "secondary_color": "보조 색상", "background_color": "배경 색상",
         }

@@ -39,7 +39,7 @@ class HostingRequestSerializer(StrictSerializer):
     service_name = PlainText(max_length=100)
     subdomain = serializers.RegexField(
         regex=r"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z",
-        max_length=63, trim_whitespace=False,
+        min_length=3, max_length=63, trim_whitespace=False,
     )
     site_type = serializers.ChoiceField(
         choices=[choice for choice in HostingRequest.SITE_TYPES if choice[0] != "template"]

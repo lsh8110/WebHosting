@@ -1,3 +1,4 @@
+import json
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -5,6 +6,23 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .models import HostingRequest
+
+
+@patch.dict("os.environ", INTERNAL_API_TOKEN="test-only")
+class CreationRequestTests(TestCase):
+    def test_short_subdomain_is_rejected_before_storage(self):
+        identifier = str(uuid4())
+        payload = {
+            "request_id": identifier, "service_name": "테스트", "subdomain": "ab",
+            "web_server": "nginx", "site_type": "grav", "content": {},
+        }
+        response = self.client.post(
+            reverse("hosting-request-create"), json.dumps(payload), content_type="application/json",
+            HTTP_AUTHORIZATION="Bearer test-only", HTTP_IDEMPOTENCY_KEY=identifier,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("subdomain", response.json())
+        self.assertFalse(HostingRequest.objects.exists())
 
 
 @patch.dict("os.environ", INTERNAL_API_TOKEN="test-only")

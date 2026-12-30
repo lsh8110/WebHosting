@@ -18,6 +18,8 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include
 
+handler404 = "hosting.views.page_not_found"
+
 urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
     path("", include("hosting.urls")),

@@ -14,6 +14,61 @@ from .models import HostingRequest
 from .progress import format_time
 
 
+class HostingRequestValidationTests(TestCase):
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_user(username="applicant"))
+        self.url = reverse("hosting:request")
+        self.data = {"site_type": "grav", "service_name": "테스트", "subdomain": "abc"}
+
+    @patch("hosting.views.send_hosting_request")
+    def test_invalid_subdomains_are_neither_saved_nor_sent(self, send):
+        for name in ("a", "ab", "-ab", "ab-", "ABC", "a.b", "a" * 64):
+            with self.subTest(name=name):
+                response = self.client.post(self.url, {**self.data, "subdomain": name})
+                self.assertIn("subdomain", response.context["form"].errors)
+        self.assertFalse(HostingRequest.objects.exists())
+        send.assert_not_called()
+
+    @patch("hosting.views.send_hosting_request")
+    def test_valid_subdomain_boundaries(self, send):
+        for name in ("a-b", "a" * 63):
+            response = self.client.post(self.url, {**self.data, "subdomain": name})
+            self.assertEqual(response.status_code, 302)
+        self.assertEqual(send.call_count, 2)
+
+    @patch("hosting.views.send_hosting_request")
+    def test_invalid_ai_fields_block_submission(self, send):
+        data = {
+            **self.data, "site_type": "ai", "purpose": "소개", "headline": "제목",
+            "description": "소개글", "body": "본문", "primary_color": "#00580A",
+            "secondary_color": "#F1F5F9", "background_color": "#FFFFFF",
+        }
+        for name, value in (
+            ("body", "가" * 5001), ("purpose", "   "), ("phone", "abc"),
+            ("primary_color", "#fff"), ("image_file", SimpleUploadedFile("bad.jpg", b"bad", "image/jpeg")),
+        ):
+            with self.subTest(field=name):
+                response = self.client.post(self.url, {**data, name: value})
+                self.assertIn(name, response.context["form"].errors)
+        self.assertFalse(HostingRequest.objects.exists())
+        send.assert_not_called()
+
+    def test_form_shows_limits(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'minlength="3"')
+        self.assertContains(response, "3~63자")
+        self.assertContains(response, "최대 5000자")
+        self.assertContains(response, "#과 16진수 6자리", count=3)
+
+
+class MissingPageTests(SimpleTestCase):
+    def test_missing_page_has_no_default_page_or_redirect(self):
+        response = self.client.get("/missing-page/")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.content, b"")
+        self.assertEqual(self.client.get("/").status_code, 200)
+
+
 class ImageUploadTests(SimpleTestCase):
     def upload(self, name, image_format, content_type):
         buffer = BytesIO()
