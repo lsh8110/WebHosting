@@ -2,7 +2,7 @@ import os
 
 from django import forms
 
-from .images import validate_image
+from .images import IMAGE_EXTENSIONS, validate_image
 from .models import HostingRequest
 
 
@@ -39,7 +39,7 @@ class HostingRequestForm(forms.ModelForm):
     )
     image_file = forms.FileField(
         label="이미지 파일", required=False,
-        widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        widget=forms.FileInput(attrs={"accept": ",".join(IMAGE_EXTENSIONS)}),
     )
 
     def __init__(self, *args, **kwargs):
