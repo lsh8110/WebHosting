@@ -44,5 +44,6 @@ class HostingRequestAdmin(admin.ModelAdmin):
         "creating_at",
         "deployed_at",
         "completed_at",
+        "deletion_requested_at",
         "failure_message",
     )

@@ -4,8 +4,43 @@ import os
 import requests
 from django.conf import settings
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from .models import HostingRequest
+
+
+def request_deletion(hosting):
+    """관리자 API가 확인한 접수 시각만 고객 DB에 기록한다."""
+    api_url = os.environ.get("INTERNAL_API_URL")
+    api_token = os.environ.get("INTERNAL_API_TOKEN")
+    if not api_url or not api_token:
+        return False
+
+    try:
+        response = requests.post(
+            f"{api_url.rstrip('/')}/{hosting.id}/deletion/",
+            headers={
+                "Authorization": f"Bearer {api_token}",
+                "Idempotency-Key": f"delete:{hosting.id}",
+            },
+            timeout=5,
+            allow_redirects=False,
+        )
+        if response.status_code not in (200, 201):
+            return False
+        receipt = response.json()
+        if not isinstance(receipt, dict) or receipt.get("request_id") != str(hosting.id):
+            return False
+        received_at = parse_datetime(receipt["deletion_requested_at"])
+        if not received_at or timezone.is_naive(received_at):
+            return False
+    except (requests.RequestException, KeyError, TypeError, ValueError):
+        return False
+
+    HostingRequest.objects.filter(
+        id=hosting.id, user_id=hosting.user_id, deletion_requested_at__isnull=True,
+    ).update(deletion_requested_at=received_at, updated_at=timezone.now())
+    return True
 
 
 def send_hosting_request(hosting, image=None):

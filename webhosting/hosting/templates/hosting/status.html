@@ -2,8 +2,8 @@
 {% load static %}
 {% block title %}호스팅 진행 상황 | Taecho Village{% endblock %}
 {% block head %}
-<link href="{% static 'hosting/status.css' %}" rel="stylesheet">
-<script src="{% static 'hosting/status.js' %}" defer></script>
+<link href="{% static 'hosting/status.css' %}?v=2" rel="stylesheet">
+<script src="{% static 'hosting/status.js' %}?v=2" defer></script>
 {% endblock %}
 {% block content %}
 <section class="shell page-section" id="hosting-status-page" data-api="{% url 'hosting:status_data' hosting_request.id %}">
@@ -12,6 +12,25 @@
     <div><span class="muted eyebrow">프로젝트</span><h2>{{ hosting_request.service_name }}</h2></div>
     <div class="summary-meta"><div><span>요청 번호</span><strong class="mono">{{ hosting_request.id }}</strong></div><div><span>요청 일시</span><strong class="mono">{{ hosting_request.created_at|date:"Y.m.d H:i" }}</strong></div><span class="status-badge {{ progress.status }}" id="summary-status">● {{ progress.status_label }}</span></div>
   </div>
+  <section class="surface deletion-panel" aria-label="호스팅 삭제 요청">
+    <div id="deletion-receipt" role="status" {% if not progress.deletion_requested_at %}hidden{% endif %}>
+      <strong>삭제 요청 접수</strong>
+      <time id="deletion-time">{{ progress.deletion_requested_at }}</time>
+      <p>관리자가 삭제 요청을 접수했습니다. 처리 전까지 사이트가 계속 운영될 수 있습니다.</p>
+    </div>
+    <details id="deletion-options" {% if progress.deletion_requested_at %}hidden{% endif %}>
+      <summary>삭제 요청</summary>
+      <form method="post" action="{% url 'hosting:deletion_request' hosting_request.id %}">
+        {% csrf_token %}
+        <p><strong>{{ hosting_request.service_name }}</strong> ({{ hosting_request.subdomain }})의 삭제를 관리자에게 요청하시겠어요?</p>
+        <p>관리자가 처리하면 사이트에 접속할 수 없게 됩니다.</p>
+        <button class="button small" type="submit">삭제 요청 보내기</button>
+      </form>
+    </details>
+    {% for message in messages %}
+      <p class="error-message" role="alert">{{ message }}</p>
+    {% endfor %}
+  </section>
   <section class="surface progress-summary" aria-labelledby="progress-heading">
     <div class="progress-heading"><div><h2 id="progress-heading">전체 진행도</h2></div><strong id="progress-percent">{{ progress.progress }}%</strong></div>
     <progress id="deployment-progress" max="100" value="{{ progress.progress }}" aria-labelledby="progress-heading">{{ progress.progress }}%</progress>

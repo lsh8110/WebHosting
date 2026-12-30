@@ -62,6 +62,11 @@
     let domain = byId("domain-actions").hidden ? "" : byId("published-domain").textContent.trim();
 
     function updateDetail(data) {
+      if (data.deletion_requested_at) {
+        byId("deletion-options").hidden = true;
+        setText(byId("deletion-time"), data.deletion_requested_at);
+        byId("deletion-receipt").hidden = false;
+      }
       setBadge(byId("summary-status"), data.status, "● " + data.status_label);
       setBadge(byId("domain-status"), data.status, data.status_label);
       const progress = Math.max(0, Math.min(100, Number(data.progress)));

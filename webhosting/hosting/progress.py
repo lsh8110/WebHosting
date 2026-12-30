@@ -86,6 +86,7 @@ def status_snapshot(hosting):
         "domain_url": "https://" + domain if domain else "",
         "completed_at": format_time(hosting.completed_at) if hosting.status == "completed" else "",
         "updated_at": format_time(hosting.updated_at),
+        "deletion_requested_at": format_time(hosting.deletion_requested_at),
         "failure_message": hosting.failure_message if hosting.status == "failed" else "",
         "terminal": hosting.status in ("completed", "failed"),
     }
@@ -106,7 +107,7 @@ def history_item(hosting):
         "subdomain": hosting.subdomain,
         "created_at": format_time(hosting.created_at),
         "status": hosting.status,
-        "status_label": hosting.get_status_display(),
+        "status_label": "삭제 요청 접수" if hosting.deletion_requested_at else hosting.get_status_display(),
         "progress": completed_step_count(hosting) * 25,
         "url": reverse("hosting:status", kwargs={"request_id": hosting.id}),
     }

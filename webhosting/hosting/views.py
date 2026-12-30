@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
@@ -5,12 +6,12 @@ from django.db import IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
 from .forms import HostingRequestForm
 from .models import HostingRequest, RequestImage
 from .progress import FILTERS, filter_key, filter_requests, history_item, status_snapshot
-from .services import send_hosting_request
+from .services import request_deletion, send_hosting_request
 
 
 def index(request):
@@ -54,6 +55,17 @@ def request_image(request, request_id):
 
 
 @login_required
+@require_POST
+def hosting_deletion_request(request, request_id):
+    hosting = get_object_or_404(HostingRequest, id=request_id, user=request.user)
+    if not hosting.deletion_requested_at and not request_deletion(hosting):
+        messages.error(request, "삭제 요청 접수를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.")
+    return redirect("hosting:status", request_id=hosting.id)
+
+
+@never_cache
+@login_required
+@require_GET
 def hosting_status(request, request_id):
     hosting = get_object_or_404(HostingRequest, id=request_id, user=request.user)
     return render(request, "hosting/status.html", {

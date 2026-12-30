@@ -23,6 +23,7 @@ class HostingRequest(models.Model):
     secondary_color = models.CharField(max_length=7, blank=True)
     background_color = models.CharField(max_length=7, blank=True)
     status = models.CharField(max_length=20, default="pending_approval")
+    deletion_requested_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

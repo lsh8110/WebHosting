@@ -3,6 +3,8 @@ import logging
 
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connections, transaction
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import ParseError
 from rest_framework.parsers import JSONParser, MultiPartParser
@@ -16,6 +18,28 @@ from .permissions import InternalTokenPermission
 from .serializers import HostingRequestSerializer
 
 logger = logging.getLogger(__name__)
+
+
+class HostingDeletionRequestAPI(APIView):
+    authentication_classes = []
+    permission_classes = [InternalTokenPermission]
+
+    def post(self, request, request_id):
+        if request.headers.get("Idempotency-Key") != f"delete:{request_id}":
+            return Response({"detail": "Invalid Idempotency-Key"}, status=400)
+
+        with transaction.atomic():
+            hosting = get_object_or_404(HostingRequest.objects.select_for_update(), pk=request_id)
+            created = hosting.deletion_requested_at is None
+            if created:
+                hosting.deletion_requested_at = timezone.now()
+                hosting.save(update_fields=["deletion_requested_at", "updated_at"])
+
+        logger.info("Deletion request %s %s", request_id, "received" if created else "already received")
+        return Response(
+            {"request_id": str(request_id), "deletion_requested_at": hosting.deletion_requested_at.isoformat()},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
 
 
 class HostingRequestCreateAPI(APIView):
