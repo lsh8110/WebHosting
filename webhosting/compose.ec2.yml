@@ -14,6 +14,15 @@ services:
       INTERNAL_API_URL: ${INTERNAL_API_URL:?set INTERNAL_API_URL}
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?set INTERNAL_API_TOKEN}
       HOSTING_BASE_DOMAIN: ${HOSTING_BASE_DOMAIN:?set HOSTING_BASE_DOMAIN}
+      REQUESTS_CA_BUNDLE: /certs/sv-ca.crt
+    volumes:
+      - type: bind
+        source: /root/webhosting/certs/sv-ca.crt
+        target: /certs/sv-ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+          selinux: Z
     networks:
       - frontend
   nginx:

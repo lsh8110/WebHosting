@@ -1,4 +1,6 @@
 .env
+certs/
+sv-ca.crt
 __pycache__/
 *.pyc
 uploads/

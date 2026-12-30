@@ -79,6 +79,8 @@ docker compose up -d
 
 ## EC2 배포와 삭제 요청 마이그레이션
 
+각 고객 EC2의 `/root/webhosting/certs/sv-ca.crt`에 인트라넷 HTTPS 인증서를 발급한 CA의 PEM 파일을 준비합니다. EC2 Compose는 이 파일을 `web` 컨테이너의 `/certs/sv-ca.crt`에 읽기 전용으로 연결하고 `REQUESTS_CA_BUNDLE`로 지정합니다. 배포 스크립트는 컨테이너를 교체하기 전에 파일이 존재하는지 확인하고 포털 실행 계정으로 인증서를 읽어 봅니다.
+
 운영에서는 관리자 API를 먼저 갱신합니다. 관리자 서버의 `taecho-internal-api/`에서 최신 코드를 받은 뒤 위 관리자 API 실행 명령을 적용합니다. 이때 `hosting_intake.0005_deletion_requested_at`이 사내 DB에 적용됩니다.
 
 이후 고객 EC2의 저장소 루트에서 아래 명령을 실행합니다. `ENV_FILE`과 `PROJECT`는 기존 배포에 사용한 절대 경로와 Compose 프로젝트 이름으로 지정합니다. 고객 DB마다 `hosting.0006_deletion_requested_at`과 `hosting.0007_deleted_at`을 적용하고, 같은 DB를 사용하는 각 인스턴스에 포털을 배포합니다.

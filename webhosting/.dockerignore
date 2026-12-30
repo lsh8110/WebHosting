@@ -1,4 +1,6 @@
 .env
+certs/
+sv-ca.crt
 .git
 __pycache__
 *.pyc
