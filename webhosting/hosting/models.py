@@ -26,6 +26,7 @@ class HostingRequest(models.Model):
         ("deployed", "배포 완료 · 도메인 대기"),
         ("completed", "생성 완료"),
         ("failed", "생성 실패"),
+        ("deleted", "삭제 완료"),
     ]
 
     id = models.UUIDField(
@@ -94,6 +95,7 @@ class HostingRequest(models.Model):
     deployed_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     deletion_requested_at = models.DateTimeField(null=True, blank=True, editable=False)
+    deleted_at = models.DateTimeField(null=True, blank=True, editable=False)
     failure_message = models.CharField(max_length=300, blank=True, default="")
 
     created_at = models.DateTimeField(auto_now_add=True)

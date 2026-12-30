@@ -2,8 +2,8 @@
 {% load static %}
 {% block title %}호스팅 진행 상황 | Taecho Village{% endblock %}
 {% block head %}
-<link href="{% static 'hosting/status.css' %}" rel="stylesheet">
-<script src="{% static 'hosting/status.js' %}" defer></script>
+<link href="{% static 'hosting/status.css' %}?v=3" rel="stylesheet">
+<script src="{% static 'hosting/status.js' %}?v=3" defer></script>
 {% endblock %}
 {% block content %}
 <section class="shell page-section" id="hosting-history-page" data-api="{% url 'hosting:history_data' %}" data-filter="{{ selected_filter }}">
@@ -16,7 +16,11 @@
   </div>
   <div class="surface history-list" id="history-list">
     {% for item in hosting_requests %}
-    <a class="history-row" href="{{ item.url }}"><div class="history-info"><strong>{{ item.name }}</strong><span>{{ item.subdomain }} · {{ item.created_at }}</span></div><div class="history-progress"><progress max="100" value="{{ item.progress }}" aria-label="{{ item.name }} 진행률"></progress><span>{{ item.progress }}%</span></div><span class="status-badge {{ item.status }}">{{ item.status_label }}</span><span aria-hidden="true">→</span></a>
+    <a class="history-row" href="{{ item.url }}">
+      <div class="history-info"><strong>{{ item.name }}</strong><span>{{ item.subdomain }} · {{ item.created_at }}{% if item.deleted_at %} · 삭제 {{ item.deleted_at }}{% endif %}</span></div>
+      <div class="history-progress" {% if item.status == 'deleted' %}hidden{% endif %}><progress max="100" value="{{ item.progress }}" aria-label="{{ item.name }} 진행률"></progress><span>{{ item.progress }}%</span></div>
+      <span class="status-badge {{ item.status }}">{{ item.status_label }}</span><span aria-hidden="true">→</span>
+    </a>
     {% empty %}<div class="empty-state"><h2>{% if selected_filter == 'all' %}아직 호스팅 요청이 없습니다.{% else %}해당 상태의 요청이 없습니다.{% endif %}</h2><p>다른 상태를 조회하거나 새 호스팅을 신청해 보세요.</p><a class="button" href="{% url 'hosting:request' %}">호스팅 요청하기 ↗</a></div>{% endfor %}
   </div>
   <template id="history-row-template">

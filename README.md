@@ -40,6 +40,8 @@
 
 삭제 요청은 배포 상태와 별도로 관리합니다. 관리자는 사내 DB의 `hosting_intake_hostingrequest`에서 `deletion_requested_at`이 기록된 신청을 조회할 수 있습니다. 접수 후에도 관리자가 처리하기 전까지 사이트가 운영될 수 있습니다.
 
+실제 삭제가 끝나면 운영 담당자가 동일한 UUID의 고객 DB `hosting_hostingrequest` 행에 `status=deleted`, `deleted_at`(삭제 완료 시각), `updated_at`(갱신 시각)을 함께 기록해야 합니다. 포털은 다음 조회에서 진행 상황과 요청 내역에 **삭제 완료** 및 완료 시각을 표시합니다. 현재 관리자 API는 접수까지 처리하므로 완료 상태 기록은 별도 연동이 필요합니다.
+
 ## 실행 준비
 
 Docker Engine 또는 Docker Desktop과 Docker Compose v2가 필요합니다. 아래 명령은 Linux 셸에서 실행합니다. 각 서비스의 `.env.example`을 참고해 별도의 `.env`를 준비하고 실제 비밀값은 Git에 올리지 않습니다.
@@ -79,7 +81,7 @@ docker compose up -d
 
 운영에서는 관리자 API를 먼저 갱신합니다. 관리자 서버의 `taecho-internal-api/`에서 최신 코드를 받은 뒤 위 관리자 API 실행 명령을 적용합니다. 이때 `hosting_intake.0005_deletion_requested_at`이 사내 DB에 적용됩니다.
 
-이후 고객 EC2의 저장소 루트에서 아래 명령을 실행합니다. `ENV_FILE`과 `PROJECT`는 기존 배포에 사용한 절대 경로와 Compose 프로젝트 이름으로 지정합니다. 고객 DB마다 `hosting.0006_deletion_requested_at`을 한 번 적용하고, 같은 DB를 사용하는 각 인스턴스에 포털을 배포합니다.
+이후 고객 EC2의 저장소 루트에서 아래 명령을 실행합니다. `ENV_FILE`과 `PROJECT`는 기존 배포에 사용한 절대 경로와 Compose 프로젝트 이름으로 지정합니다. 고객 DB마다 `hosting.0006_deletion_requested_at`과 `hosting.0007_deleted_at`을 적용하고, 같은 DB를 사용하는 각 인스턴스에 포털을 배포합니다.
 
 ```bash
 git pull --ff-only origin main

@@ -11,6 +11,7 @@ from PIL import Image
 
 from .images import validate_image
 from .models import HostingRequest
+from .progress import format_time
 
 
 class ImageUploadTests(SimpleTestCase):
@@ -87,3 +88,43 @@ class DeletionRequestTests(TestCase):
             self.assertEqual(self.hosting.deletion_requested_at, received)
             self.assertEqual(self.hosting.status, "completed")
             self.assertEqual(self.hosting.domain, "example.taecho.kro.kr")
+
+    def test_deleted_status_replaces_receipt_in_detail_and_history(self):
+        self.hosting.site_type = "grav"
+        self.hosting.completed_at = timezone.now()
+        self.hosting.deletion_requested_at = timezone.now()
+        self.hosting.save()
+        history_url = reverse("hosting:history_data")
+        self.assertEqual(self.client.get(history_url).json()["requests"][0]["status_label"], "삭제 요청 접수")
+
+        self.hosting.status = "deleted"
+        self.hosting.deleted_at = timezone.now()
+        self.hosting.save()
+        deleted_at = format_time(self.hosting.deleted_at)
+        detail = self.client.get(self.status_url)
+        self.assertContains(detail, "삭제 완료")
+        self.assertContains(detail, deleted_at)
+        self.assertNotContains(detail, "https://example.taecho.kro.kr")
+        snapshot = self.client.get(reverse("hosting:status_data", args=[self.hosting.id])).json()
+        self.assertEqual(snapshot["status_label"], "삭제 완료")
+        self.assertEqual(snapshot["deleted_at"], deleted_at)
+        self.assertTrue(snapshot["terminal"])
+        self.assertEqual(snapshot["domain_url"], "")
+        self.assertEqual(snapshot["completed_steps"], 4)
+
+        history = self.client.get(reverse("hosting:history"), {"status": "deleted"})
+        self.assertContains(history, "삭제 완료")
+        self.assertContains(history, deleted_at)
+        item = self.client.get(history_url, {"status": "deleted"}).json()["requests"][0]
+        self.assertEqual(item["status_label"], "삭제 완료")
+        self.assertEqual(item["deleted_at"], deleted_at)
+        self.assertEqual(self.client.get(history_url, {"status": "completed"}).json()["requests"], [])
+
+    @patch("hosting.views.request_deletion")
+    def test_deleted_site_cannot_be_requested_again_without_receipt(self, send):
+        self.hosting.status = "deleted"
+        self.hosting.deleted_at = timezone.now()
+        self.hosting.save()
+        response = self.client.post(self.url, HTTP_X_CSRFTOKEN=self.csrf)
+        self.assertRedirects(response, self.status_url)
+        send.assert_not_called()

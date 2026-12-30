@@ -3,7 +3,7 @@
   const detail = document.getElementById("hosting-status-page");
   const historyPage = document.getElementById("hosting-history-page");
   if (!detail && !historyPage) return;
-  const statuses = ["pending", "submitted", "creating", "deployed", "completed", "failed"];
+  const statuses = ["pending", "submitted", "creating", "deployed", "completed", "failed", "deleted"];
   const pollInterval = 5000;
   const byId = id => document.getElementById(id);
   const setText = (element, text) => {
@@ -62,11 +62,15 @@
     let domain = byId("domain-actions").hidden ? "" : byId("published-domain").textContent.trim();
 
     function updateDetail(data) {
-      if (data.deletion_requested_at) {
-        byId("deletion-options").hidden = true;
-        setText(byId("deletion-time"), data.deletion_requested_at);
-        byId("deletion-receipt").hidden = false;
-      }
+      const deleted = data.status === "deleted";
+      const requested = Boolean(data.deletion_requested_at);
+      byId("deletion-options").hidden = deleted || requested;
+      byId("deletion-errors").hidden = deleted || requested;
+      byId("deletion-receipt").hidden = deleted || !requested;
+      setText(byId("deletion-time"), data.deletion_requested_at);
+      byId("deletion-complete").hidden = !deleted;
+      setText(byId("deleted-time"), data.deleted_at || "완료 시각 기록 없음");
+      byId("domain-card").hidden = deleted;
       setBadge(byId("summary-status"), data.status, "● " + data.status_label);
       setBadge(byId("domain-status"), data.status, data.status_label);
       const progress = Math.max(0, Math.min(100, Number(data.progress)));
@@ -96,6 +100,7 @@
       else byId("open-domain").removeAttribute("href");
       const adminLink = byId("grav-admin-link");
       if (adminLink) {
+        byId("grav-management").hidden = deleted;
         adminLink.hidden = !published;
         if (published) adminLink.href = data.domain_url + "/admin";
         else adminLink.removeAttribute("href");
@@ -152,7 +157,9 @@
         const row = byId("history-row-template").content.cloneNode(true);
         row.querySelector("a").href = item.url;
         setText(row.querySelector(".history-info strong"), item.name);
-        setText(row.querySelector(".history-info span"), item.subdomain + " · " + item.created_at);
+        const deletedTime = item.deleted_at ? " · 삭제 " + item.deleted_at : "";
+        setText(row.querySelector(".history-info span"), item.subdomain + " · " + item.created_at + deletedTime);
+        row.querySelector(".history-progress").hidden = item.status === "deleted";
         const bar = row.querySelector("progress");
         bar.value = item.progress;
         bar.setAttribute("aria-label", item.name + " 진행률");
