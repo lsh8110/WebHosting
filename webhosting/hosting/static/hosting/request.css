@@ -21,6 +21,14 @@ fieldset.design-field{margin:0;padding:0;border:0}
 .color-input .form-control{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;min-width:0;text-transform:uppercase}
 /* 신청 항목과 색상 선택 */
 .site-editor [hidden] { display: none !important; }
+.site-editor .field-warning, .site-editor .errorlist {
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.site-editor .form-control[aria-invalid="true"],
+.site-editor .domain-input:has([aria-invalid="true"]) { border-color: #b42318; }
 .site-editor .project-form { min-width: 0; }
 .site-editor .ai-settings {
   display: grid;

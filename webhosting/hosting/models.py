@@ -6,6 +6,7 @@ from django.core.validators import RegexValidator
 
 
 class HostingRequest(models.Model):
+    DELETION_STATES = {"deleting", "delete_failed", "deleted"}
     SITE_TYPES = [("ai", "AI 제작"), ("grav", "Grav"), ("template", "지정 템플릿")]
 
     site_type = models.CharField(max_length=12, choices=SITE_TYPES, default="ai")
@@ -22,10 +23,13 @@ class HostingRequest(models.Model):
     STATUSES = [
         ("pending", "전달 대기"),
         ("submitted", "전달 완료"),
+        ("approved", "승인 완료"),
         ("creating", "LXC 생성 중"),
-        ("deployed", "배포 완료 · 도메인 대기"),
+        ("deployed", "LXC 생성 완료 · 도메인 대기"),
         ("completed", "생성 완료"),
         ("failed", "생성 실패"),
+        ("deleting", "삭제 중"),
+        ("delete_failed", "삭제 실패"),
         ("deleted", "삭제 완료"),
     ]
 
@@ -91,6 +95,7 @@ class HostingRequest(models.Model):
     domain = models.CharField(max_length=253, blank=True)
 
     submitted_at = models.DateTimeField(null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True, editable=False)
     creating_at = models.DateTimeField(null=True, blank=True)
     deployed_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
@@ -100,6 +105,10 @@ class HostingRequest(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def deletion_active(self):
+        return self.status in self.DELETION_STATES
 
 
 class RequestImage(models.Model):

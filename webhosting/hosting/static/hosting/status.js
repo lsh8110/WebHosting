@@ -3,7 +3,7 @@
   const detail = document.getElementById("hosting-status-page");
   const historyPage = document.getElementById("hosting-history-page");
   if (!detail && !historyPage) return;
-  const statuses = ["pending", "submitted", "creating", "deployed", "completed", "failed", "deleted"];
+  const statuses = ["pending", "submitted", "approved", "creating", "deployed", "completed", "failed", "deleting", "delete_failed", "deleted"];
   const pollInterval = 5000;
   const byId = id => document.getElementById(id);
   const setText = (element, text) => {
@@ -63,14 +63,16 @@
 
     function updateDetail(data) {
       const deleted = data.status === "deleted";
-      const requested = Boolean(data.deletion_requested_at);
-      byId("deletion-options").hidden = deleted || requested;
-      byId("deletion-errors").hidden = deleted || requested;
+      const requested = data.deletion_active || Boolean(data.deletion_requested_at);
+      byId("deletion-options").hidden = requested;
+      byId("deletion-errors").hidden = requested;
       byId("deletion-receipt").hidden = deleted || !requested;
+      setText(byId("deletion-label"), data.deletion_active ? data.status_label : "삭제 요청 접수");
+      byId("deletion-note").hidden = data.deletion_active;
       setText(byId("deletion-time"), data.deletion_requested_at);
       byId("deletion-complete").hidden = !deleted;
       setText(byId("deleted-time"), data.deleted_at || "완료 시각 기록 없음");
-      byId("domain-card").hidden = deleted;
+      byId("domain-card").hidden = data.deletion_active;
       setBadge(byId("summary-status"), data.status, "● " + data.status_label);
       setBadge(byId("domain-status"), data.status, data.status_label);
       const progress = Math.max(0, Math.min(100, Number(data.progress)));
@@ -88,7 +90,8 @@
         setText(row.querySelector("time"), step.time);
       });
       const failed = data.status === "failed";
-      byId("failure-box").hidden = !failed;
+      byId("failure-box").hidden = !failed && data.status !== "delete_failed";
+      setText(byId("failure-title"), data.status_label);
       setText(byId("failure-message"), data.failure_message || "상세 사유가 아직 등록되지 않았습니다.");
       domain = data.domain || "";
       const published = Boolean(domain && data.domain_url && data.status === "completed");
@@ -100,7 +103,7 @@
       else byId("open-domain").removeAttribute("href");
       const adminLink = byId("grav-admin-link");
       if (adminLink) {
-        byId("grav-management").hidden = deleted;
+        byId("grav-management").hidden = data.deletion_active;
         adminLink.hidden = !published;
         if (published) adminLink.href = data.domain_url + "/admin";
         else adminLink.removeAttribute("href");
@@ -159,7 +162,7 @@
         setText(row.querySelector(".history-info strong"), item.name);
         const deletedTime = item.deleted_at ? " · 삭제 " + item.deleted_at : "";
         setText(row.querySelector(".history-info span"), item.subdomain + " · " + item.created_at + deletedTime);
-        row.querySelector(".history-progress").hidden = item.status === "deleted";
+        row.querySelector(".history-progress").hidden = item.deletion_active;
         const bar = row.querySelector("progress");
         bar.value = item.progress;
         bar.setAttribute("aria-label", item.name + " 진행률");

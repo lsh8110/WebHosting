@@ -41,6 +41,7 @@ class HostingRequestAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
         "submitted_at",
+        "approved_at",
         "creating_at",
         "deployed_at",
         "completed_at",

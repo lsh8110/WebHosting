@@ -1,3 +1,4 @@
+from datetime import datetime, timezone as datetime_timezone
 from io import BytesIO
 from unittest.mock import patch
 
@@ -59,6 +60,77 @@ class HostingRequestValidationTests(TestCase):
         self.assertContains(response, "3~63자")
         self.assertContains(response, "최대 5000자")
         self.assertContains(response, "#과 16진수 6자리", count=3)
+
+
+class HostingProgressTests(TestCase):
+    def test_rejection_reason_and_seoul_time(self):
+        user = get_user_model().objects.create_user(username="applicant")
+        self.client.force_login(user)
+        hosting = HostingRequest.objects.create(
+            user=user, service_name="테스트", subdomain="example", status="failed",
+            submitted_at=datetime(2026, 1, 1, 16, 30, tzinfo=datetime_timezone.utc),
+            failure_message="서브도메인 사용 불가",
+        )
+        detail = self.client.get(reverse("hosting:status_data", args=[hosting.pk])).json()
+        self.assertEqual(detail["progress"], 25)
+        self.assertEqual(detail["steps"][0]["time"], "2026.01.02 01:30")
+        self.assertEqual(detail["failure_message"], "서브도메인 사용 불가")
+        self.assertContains(self.client.get(reverse("hosting:status", args=[hosting.pk])), "서브도메인 사용 불가")
+
+    def test_deletion_states_take_priority_over_receipt(self):
+        user = get_user_model().objects.create_user(username="applicant")
+        self.client.force_login(user)
+        hosting = HostingRequest.objects.create(
+            user=user, service_name="테스트", subdomain="example", completed_at=timezone.now(),
+            deletion_requested_at=timezone.now(), domain="example.taecho.kro.kr",
+        )
+        for status, label, selected in (("deleting", "삭제 중", "active"), ("delete_failed", "삭제 실패", "failed")):
+            with self.subTest(status=status):
+                hosting.status = status
+                hosting.failure_message = "삭제 처리 실패" if status == "delete_failed" else ""
+                hosting.save()
+                detail = self.client.get(reverse("hosting:status_data", args=[hosting.pk])).json()
+                self.assertEqual(detail["status_label"], label)
+                self.assertEqual(detail["failure_message"], hosting.failure_message)
+                self.assertEqual(detail["domain_url"], "")
+                self.assertTrue(detail["deletion_active"])
+                history = self.client.get(reverse("hosting:history_data"), {"status": selected}).json()["requests"][0]
+                self.assertEqual(history["status_label"], label)
+                self.assertTrue(history["deletion_active"])
+
+    def test_progress_matches_in_detail_and_history(self):
+        user = get_user_model().objects.create_user(username="applicant")
+        self.client.force_login(user)
+        hosting = HostingRequest.objects.create(user=user, service_name="테스트", subdomain="example")
+        detail_url = reverse("hosting:status_data", args=[hosting.pk])
+        history_url = reverse("hosting:history_data")
+        for status, expected in (
+            ("pending", 0), ("submitted", 25), ("approved", 50), ("creating", 50),
+            ("deployed", 75), ("completed", 100),
+        ):
+            with self.subTest(status=status):
+                hosting.status = status
+                hosting.save(update_fields=["status"])
+                detail = self.client.get(detail_url).json()
+                history = self.client.get(history_url).json()["requests"][0]
+                self.assertEqual(detail["progress"], expected)
+                self.assertEqual(history["progress"], expected)
+                self.assertEqual(detail["completed_steps"], expected // 25)
+                if status == "approved":
+                    self.assertEqual(detail["steps"][1]["state"], "done")
+                    self.assertEqual(detail["status_label"], "승인 완료")
+                    self.assertEqual(self.client.get(history_url, {"status": "active"}).json()["requests"], [history])
+
+    def test_failed_request_retains_last_confirmed_step(self):
+        user = get_user_model().objects.create_user(username="applicant")
+        self.client.force_login(user)
+        hosting = HostingRequest.objects.create(
+            user=user, service_name="테스트", subdomain="example", status="failed",
+            submitted_at=timezone.now(), approved_at=timezone.now(),
+        )
+        detail = self.client.get(reverse("hosting:status_data", args=[hosting.pk])).json()
+        self.assertEqual(detail["progress"], 50)
+        self.assertEqual(detail["steps"][2]["state"], "failed")
 
 
 class MissingPageTests(SimpleTestCase):

@@ -63,7 +63,7 @@ def request_image(request, request_id):
 @require_POST
 def hosting_deletion_request(request, request_id):
     hosting = get_object_or_404(HostingRequest, id=request_id, user=request.user)
-    if hosting.status == "deleted" or hosting.deletion_requested_at:
+    if hosting.deletion_active or hosting.deletion_requested_at:
         return redirect("hosting:status", request_id=hosting.id)
     if not request_deletion(hosting):
         messages.error(request, "삭제 요청 접수를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.")

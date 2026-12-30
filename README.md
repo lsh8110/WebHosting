@@ -29,6 +29,8 @@
 
 포털은 고객 DB에 신청을 저장한 뒤 관리자 API를 호출합니다. 두 DB는 동일한 요청 UUID로 연결됩니다. 진행 상황과 요청 내역은 화면이 활성화된 동안 5초마다 갱신됩니다.
 
+진행률은 전달 대기 0%, 전달 완료 25%, 승인 완료 및 LXC 생성 중 50%, 배포 완료 75%, 도메인 발급 완료 100%입니다. 관리자 처리 코드에서 승인 직후 `sync_customer_status(request_id, "approved")`를 호출하면 고객 DB에 승인 상태와 `approved_at`이 기록됩니다. 기존 `submitted`에서 `creating`으로 바로 이동하는 연동도 지원합니다.
+
 | 관리자 API | Idempotency-Key | 처리 |
 | --- | --- | --- |
 | `POST /api/hosting/requests/` | `<uuid>` | 신규 신청을 `pending_approval`로 저장 |
@@ -40,7 +42,7 @@
 
 삭제 요청은 배포 상태와 별도로 관리합니다. 관리자는 사내 DB의 `hosting_intake_hostingrequest`에서 `deletion_requested_at`이 기록된 신청을 조회할 수 있습니다. 접수 후에도 관리자가 처리하기 전까지 사이트가 운영될 수 있습니다.
 
-실제 삭제가 끝나면 운영 담당자가 동일한 UUID의 고객 DB `hosting_hostingrequest` 행에 `status=deleted`, `deleted_at`(삭제 완료 시각), `updated_at`(갱신 시각)을 함께 기록해야 합니다. 포털은 다음 조회에서 진행 상황과 요청 내역에 **삭제 완료** 및 완료 시각을 표시합니다. 현재 관리자 API는 접수까지 처리하므로 완료 상태 기록은 별도 연동이 필요합니다.
+삭제 요청 API는 접수 시각을 기록합니다. 실제 삭제를 수행하는 관리자 코드에서 `sync_customer_status(request_id, "deleting")`을 호출한 뒤 처리 결과에 따라 `deleted` 또는 `delete_failed`를 전달합니다. 포털은 고객 DB에서 삭제 상태와 완료 시각 또는 실패 사유를 조회합니다.
 
 ## 실행 준비
 
@@ -83,7 +85,7 @@ docker compose up -d
 
 운영에서는 관리자 API를 먼저 갱신합니다. 관리자 서버의 `taecho-internal-api/`에서 최신 코드를 받은 뒤 위 관리자 API 실행 명령을 적용합니다. 이때 `hosting_intake.0005_deletion_requested_at`이 사내 DB에 적용됩니다.
 
-이후 고객 EC2의 저장소 루트에서 아래 명령을 실행합니다. `ENV_FILE`과 `PROJECT`는 기존 배포에 사용한 절대 경로와 Compose 프로젝트 이름으로 지정합니다. 고객 DB마다 `hosting.0006_deletion_requested_at`과 `hosting.0007_deleted_at`을 적용하고, 같은 DB를 사용하는 각 인스턴스에 포털을 배포합니다.
+이후 고객 EC2의 저장소 루트에서 아래 명령을 실행합니다. `ENV_FILE`과 `PROJECT`는 기존 배포에 사용한 절대 경로와 Compose 프로젝트 이름으로 지정합니다. 고객 DB마다 `hosting.0008_approved_at`까지 적용하고, 같은 DB를 사용하는 각 인스턴스에 포털을 배포합니다.
 
 ```bash
 git pull --ff-only origin main

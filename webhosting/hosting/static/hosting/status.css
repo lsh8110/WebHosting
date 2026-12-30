@@ -23,6 +23,7 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:99px}
 .timeline-note{font-size:12px;line-height:1.5;color:var(--muted);margin-top:20px}
 .status-badge.deployed{background:var(--tint);color:var(--accent)}
 .status-badge.deleted{background:#e7ece8;color:#42564a}
+.status-badge.delete_failed{background:#f8d7dd;color:#962d3e}
 .domain-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 .domain-card .domain-copy{background:transparent;border-color:var(--line);color:var(--accent)}
 .domain-card .domain-copy:hover{background:var(--paper)}.copy-feedback{font-size:12px;margin-top:10px;min-height:0}.copy-feedback:empty{display:none}

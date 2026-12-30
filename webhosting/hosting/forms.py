@@ -14,6 +14,7 @@ class HostingRequestForm(forms.ModelForm):
             "placeholder": "예: my-site", "autocomplete": "off",
             "autocapitalize": "none", "spellcheck": "false",
             "pattern": r"[a-z0-9][a-z0-9\-]{1,61}[a-z0-9]",
+            "title": "3~63자로 입력해 주세요. 처음과 끝은 영문 소문자 또는 숫자여야 하고 중간에는 하이픈을 쓸 수 있습니다.",
         }),
     )
     purpose = forms.CharField(
@@ -39,6 +40,7 @@ class HostingRequestForm(forms.ModelForm):
         widget=forms.TextInput(attrs={
             "type": "tel", "placeholder": "예: 02-123-4567",
             "pattern": r"\+?[0-9\(\) .\-]*[0-9][0-9\(\) .\-]*",
+            "title": "숫자와 전화번호 구분 기호를 사용해 주세요. +는 맨 앞에만 쓸 수 있습니다.",
         }),
     )
     style = forms.CharField(
@@ -107,6 +109,10 @@ class HostingRequestForm(forms.ModelForm):
 
     class Meta:
         model = HostingRequest
+        color_attrs = {
+            "pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false",
+            "title": "#으로 시작하는 16진수 6자리를 입력해 주세요. 예시 #00580A",
+        }
         fields = [
             "site_type", "service_name", "subdomain",
             "primary_color", "secondary_color", "background_color",
@@ -114,9 +120,9 @@ class HostingRequestForm(forms.ModelForm):
         widgets = {
             "site_type": forms.RadioSelect(),
             "service_name": forms.TextInput(attrs={"placeholder": "예: 회사 소개 사이트"}),
-            "primary_color": forms.TextInput(attrs={"pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false"}),
-            "secondary_color": forms.TextInput(attrs={"pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false"}),
-            "background_color": forms.TextInput(attrs={"pattern": "#[0-9A-Fa-f]{6}", "spellcheck": "false"}),
+            "primary_color": forms.TextInput(attrs=color_attrs),
+            "secondary_color": forms.TextInput(attrs=color_attrs),
+            "background_color": forms.TextInput(attrs=color_attrs),
         }
         labels = {
             "site_type": "사이트 유형", "service_name": "프로젝트 이름",
